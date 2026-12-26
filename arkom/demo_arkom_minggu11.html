@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Hierarki Memori — Arkom Modul 11</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+  :root {
+    --navy:      #1A2A4A;
+    --navy-mid:  #1E3A5F;
+    --teal:      #0D7A8A;
+    --teal-lt:   #12A0B5;
+    --gold:      #F0A500;
+    --off-white: #F0F4F8;
+    --lt-gray:   #D0DBE8;
+    --muted:     #6B7FA3;
+    --white:     #FFFFFF;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: var(--font-body);
+    background: var(--navy);
+    color: var(--white);
+    overflow: hidden;
+  }
+
+  .page {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 18px 10px;
+    gap: 10px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .h-left { display: flex; align-items: center; gap: 10px; }
+  .h-icon {
+    width: 32px; height: 32px;
+    background: var(--teal); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .h-title { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  .h-sub   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  /* ── TAB NAV ── */
+  .tab-nav {
+    display: flex;
+    background: var(--navy-mid);
+    border-bottom: 2px solid rgba(255,255,255,.08);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: none; border: none;
+    color: var(--muted);
+    padding: 9px 20px; font-size: 12px; font-weight: 600;
+    font-family: var(--font-body); cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap; transition: all .2s;
+  }
+  .tab-btn:hover  { color: var(--white); }
+  .tab-btn.active { color: var(--teal-lt); border-bottom-color: var(--teal-lt); }
+
+  .tab-section { display: none; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+  .tab-section.active { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+
+  /* ── MAIN CONTENT ── */
+  .content {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 14px;
+    padding: 14px 0 4px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── PYRAMID ── */
+  .pyramid-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .pyramid-label {
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted);
+    margin-bottom: 4px; text-align: center;
+  }
+  .layer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 10px;
+    padding: 10px 16px;
+    color: white;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .25s;
+    border: 2px solid transparent;
+    width: 100%;
+  }
+  .layer:hover { filter: brightness(1.1); transform: scale(1.01); }
+  .layer.active {
+    border-color: white;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.15);
+    transform: scale(1.03);
+    filter: brightness(1.12);
+  }
+  .layer .r-info { font-size: 11px; font-weight: 400; opacity: .85; }
+
+  .l-register { background: #533AB7; width: 42%; }
+  .l-cache    { background: #0F6E56; width: 58%; }
+  .l-ram      { background: #185FA5; width: 76%; }
+  .l-storage  { background: #854F0B; width: 94%; }
+
+  .arrow-dn {
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 10px solid rgba(255,255,255,.2);
+    transition: border-top-color .3s;
+  }
+  .arrow-dn.lit { border-top-color: rgba(255,255,255,.6); }
+
+  .pyramid-hint {
+    font-size: 10px; color: var(--muted);
+    text-align: center; margin-top: 6px;
+  }
+
+  /* ── NAV BUTTONS ── */
+  .nav-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .nav-btn {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px;
+    padding: 7px 4px;
+    font-size: 11px; font-weight: 600;
+    font-family: var(--font-body);
+    color: var(--muted);
+    cursor: pointer; text-align: center;
+    transition: all .2s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,.12); color: var(--white); }
+  .nav-btn.active { background: rgba(255,255,255,.15); color: var(--white); border-color: rgba(255,255,255,.35); }
+
+  /* ── DETAIL PANEL ── */
+  .detail-panel {
+    background: var(--navy-mid);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.08);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .detail-empty {
+    display: flex; flex: 1;
+    align-items: center; justify-content: center;
+    color: var(--muted); font-size: 12px; text-align: center;
+    line-height: 1.6;
+  }
+  .detail-title {
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .vol-badge {
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .vol-badge.volatile    { background: #3d3010; color: #FAC775; }
+  .vol-badge.nonvolatile { background: #0a2e1c; color: #42D0A2; }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .detail-item {
+    background: rgba(255,255,255,.05);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .detail-item .di-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+  .detail-item .di-val   { font-size: 13px; font-weight: 600; }
+
+  .detail-desc {
+    font-size: 12px; color: var(--lt-gray);
+    line-height: 1.7;
+    border-left: 3px solid rgba(255,255,255,.15);
+    padding-left: 10px;
+  }
+
+  .detail-row { display: flex; gap: 8px; }
+  .detail-box {
+    flex: 1;
+    background: rgba(255,255,255,.04);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .detail-box .db-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .detail-box code {
+    font-family: var(--font-mono);
+    font-size: 11px; color: var(--teal-lt);
+    display: block; line-height: 1.6;
+  }
+  .analogi-box {
+    background: rgba(240,165,0,.08);
+    border: 1px solid rgba(240,165,0,.2);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 11px; color: #FAC775;
+    line-height: 1.6;
+  }
+
+  /* ── SPEED CHART ── */
+  .speed-section { display: flex; flex-direction: column; gap: 6px; }
+  .speed-title { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+  .speed-row { display: flex; align-items: center; gap: 8px; }
+  .speed-label { font-size: 11px; width: 68px; flex-shrink: 0; color: var(--lt-gray); }
+  .speed-bar-wrap { flex: 1; background: rgba(255,255,255,.08); border-radius: 3px; height: 14px; overflow: hidden; }
+  .speed-bar { height: 100%; border-radius: 3px; transition: width .4s; }
+  .speed-val { font-size: 10px; width: 100px; flex-shrink: 0; color: var(--muted); font-family: var(--font-mono); }
+  .speed-row.hl .speed-label { font-weight: 700; color: var(--white); }
+  .speed-row.hl .speed-val   { font-weight: 700; color: var(--white); }
+
+  /* ── SIM TAB ── */
+  .sim-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 0 4px;
+    flex: 1;
+  }
+  .sim-intro {
+    font-size: 12px; color: var(--lt-gray); line-height: 1.6;
+  }
+  .sim-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sim-btn {
+    padding: 9px 18px;
+    border-radius: 8px; border: none;
+    font-size: 12px; font-weight: 600;
+    font-family: var(--font-body); cursor: pointer;
+    transition: all .15s;
+  }
+  .sim-btn:active { transform: scale(.97); }
+  .sim-btn.primary   { background: var(--teal); color: white; }
+  .sim-btn.primary:hover { background: var(--teal-lt); }
+  .sim-btn.secondary { background: rgba(255,255,255,.08); color: var(--lt-gray); border: 1px solid rgba(255,255,255,.12); }
+  .sim-btn.secondary:hover { background: rgba(255,255,255,.14); }
+  .sim-btn:disabled  { opacity: .4; cursor: not-allowed; }
+
+  .sim-steps { display: flex; flex-direction: column; gap: 8px; }
+  .sim-step {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255,255,255,.08);
+    background: rgba(255,255,255,.03);
+    opacity: .35;
+    transition: all .4s;
+  }
+  .sim-step.active {
+    opacity: 1;
+    background: rgba(255,255,255,.06);
+    border-color: rgba(95,203,239,.4);
+  }
+  .sim-step.done {
+    opacity: 1;
+    background: rgba(15,110,86,.15);
+    border-color: rgba(15,110,86,.5);
+  }
+  .sim-step.fail {
+    opacity: 1;
+    background: rgba(133,79,11,.15);
+    border-color: rgba(240,165,0,.4);
+  }
+  .sim-badge {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+    background: rgba(255,255,255,.1); color: var(--muted);
+    transition: all .3s;
+  }
+  .sim-step.active .sim-badge { background: var(--teal); color: white; }
+  .sim-step.done   .sim-badge { background: #0F6E56; color: white; }
+  .sim-step.fail   .sim-badge { background: #854F0B; color: white; }
+  .sim-step-name   { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .sim-step-detail { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  .sim-step.active .sim-step-detail,
+  .sim-step.done   .sim-step-detail,
+  .sim-step.fail   .sim-step-detail { color: var(--lt-gray); }
+
+  .sim-result {
+    background: rgba(15,110,86,.2);
+    border: 1.5px solid rgba(15,110,86,.5);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 12px; color: #42D0A2;
+    line-height: 1.7;
+    display: none;
+  }
+  .sim-result.show { display: block; }
+
+  /* ── FOOTER ── */
+  footer {
+    flex-shrink: 0;
+    text-align: center; font-size: 10px; color: var(--muted);
+    padding-top: 6px; border-top: 1px solid rgba(255,255,255,.07);
+  }
+
+/* ══ SIMULATION REVAMP ══ */
+.sim-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 0 4px;
+}
+.sim-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sim-intro-new {
+  font-size: 11px; color: var(--muted); line-height: 1.6;
+}
+.sim-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sim-btn {
+  padding: 9px 16px; border-radius: 8px; border: none;
+  font-size: 12px; font-weight: 600;
+  font-family: var(--font-body); cursor: pointer;
+  transition: all .15s;
+}
+.sim-btn:active { transform: scale(.97); }
+.sim-btn.primary   { background: var(--teal); color: white; }
+.sim-btn.primary:hover { background: var(--teal-lt); }
+.sim-btn.secondary { background: rgba(255,255,255,.08); color: var(--lt-gray); border: 1px solid rgba(255,255,255,.12); }
+.sim-btn.secondary:hover { background: rgba(255,255,255,.14); }
+.sim-btn:disabled  { opacity: .4; cursor: not-allowed; }
+
+/* Step log list */
+.sim-log {
+  display: flex; flex-direction: column; gap: 6px;
+  flex: 1; overflow-y: auto;
+}
+.sim-log-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 11px; border-radius: 8px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+  font-size: 11px; color: var(--muted);
+  opacity: .35; transition: all .35s;
+}
+.sim-log-item.active {
+  opacity: 1; color: var(--white);
+  background: rgba(95,203,239,.08);
+  border-color: rgba(95,203,239,.3);
+}
+.sim-log-item.miss {
+  opacity: 1; color: #FAC775;
+  background: rgba(240,165,0,.07);
+  border-color: rgba(240,165,0,.25);
+}
+.sim-log-item.hit {
+  opacity: 1; color: #42D0A2;
+  background: rgba(15,110,86,.12);
+  border-color: rgba(15,110,86,.4);
+}
+.sim-log-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.sim-log-text .log-title  { font-weight: 700; margin-bottom: 2px; }
+.sim-log-text .log-detail { font-size: 10px; font-family: var(--font-mono); color: var(--muted); }
+.sim-log-item.active .log-detail,
+.sim-log-item.miss   .log-detail { color: inherit; opacity: .7; }
+.sim-log-item.hit    .log-detail { color: #42D0A2; opacity: .8; }
+
+/* ── SVG DIAGRAM ── */
+.sim-diagram-wrap {
+  position: relative;
+  background: rgba(255,255,255,.03);
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.07);
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.sim-diagram-wrap svg { width: 100%; height: 100%; }
+
+/* Glow animation */
+@keyframes pulse-glow {
+  0%,100% { filter: brightness(1); }
+  50%      { filter: brightness(1.5); }
+}
+@keyframes travel-down {
+  0%   { opacity:0; transform: translateY(-10px); }
+  20%  { opacity:1; }
+  80%  { opacity:1; }
+  100% { opacity:0; transform: translateY(10px); }
+}
+@keyframes travel-up {
+  0%   { opacity:0; transform: translateY(10px); }
+  20%  { opacity:1; }
+  80%  { opacity:1; }
+  100% { opacity:0; transform: translateY(-10px); }
+}
+@keyframes hit-burst {
+  0%   { r: 6; opacity:1; }
+  100% { r: 22; opacity:0; }
+}
+.layer-glow { animation: pulse-glow .6s ease-in-out; }
+
+
+/* ══ SIM MEMORY CARDS ══ */
+.sim-btn {
+  padding:9px 16px;border-radius:8px;border:none;
+  font-size:12px;font-weight:600;font-family:var(--font-body);
+  cursor:pointer;transition:all .15s;
+}
+.sim-btn:active{transform:scale(.97);}
+.sim-btn.primary{background:var(--teal);color:white;}
+.sim-btn.primary:hover{background:var(--teal-lt);}
+.sim-btn.secondary{background:rgba(255,255,255,.08);color:var(--lt-gray);border:1px solid rgba(255,255,255,.12);}
+.sim-btn.secondary:hover{background:rgba(255,255,255,.14);}
+.sim-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+.mlc {
+  background:rgba(255,255,255,.04);
+  border:1.5px solid rgba(255,255,255,.08);
+  border-radius:10px;padding:10px 12px;
+  transition:border-color .3s,background .3s,box-shadow .3s;
+}
+.mlc.idle    { opacity:.38; }
+.mlc.scanning{
+  border-color:rgba(95,203,239,.55);
+  background:rgba(95,203,239,.07);
+  box-shadow:0 0 14px rgba(95,203,239,.18);
+  opacity:1;
+}
+.mlc.miss{
+  border-color:rgba(226,75,74,.5);
+  background:rgba(226,75,74,.07);
+  opacity:1;
+}
+.mlc.hit{
+  border-color:rgba(29,158,117,.65);
+  background:rgba(29,158,117,.1);
+  box-shadow:0 0 16px rgba(42,208,162,.22);
+  opacity:1;
+}
+.mlc.done{ opacity:1; }
+.mlc.loading{ border-color:rgba(95,203,239,.4); background:rgba(95,203,239,.05); opacity:1; }
+
+.mlc-head{
+  display:flex;align-items:center;gap:6px;margin-bottom:8px;
+}
+.mlc-icon{font-size:13px;}
+.mlc-name{font-size:11px;font-weight:700;flex:1;}
+.mlc-badge{
+  font-size:10px;font-weight:700;padding:2px 9px;
+  border-radius:10px;min-width:36px;text-align:center;
+}
+.mlc-badge.b-scan {background:rgba(95,203,239,.18);color:#5FCBEF;}
+.mlc-badge.b-miss {background:rgba(226,75,74,.2);color:#F09595;}
+.mlc-badge.b-hit  {background:rgba(29,158,117,.25);color:#42D0A2;}
+.mlc-badge.b-skip {background:rgba(255,255,255,.06);color:var(--muted);}
+
+.mlc-slots{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:5px;
+}
+.ms{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;padding:5px 4px;text-align:center;
+  transition:all .25s;
+}
+.ms .ms-a{font-size:9px;color:var(--muted);font-family:var(--font-mono);display:block;margin-bottom:2px;}
+.ms .ms-v{font-size:12px;font-weight:700;font-family:var(--font-mono);display:block;}
+
+/* scanning sweep */
+@keyframes sweep-slot{
+  0%  {background:rgba(95,203,239,.28);border-color:rgba(95,203,239,.6);}
+  100%{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);}
+}
+.ms.sweep{animation:sweep-slot .35s ease forwards;}
+
+/* miss slot */
+.ms.s-miss{
+  background:rgba(226,75,74,.15);
+  border-color:rgba(226,75,74,.45);
+}
+.ms.s-miss .ms-a,.ms.s-miss .ms-v{color:#F09595;}
+
+/* hit slot */
+.ms.s-hit{
+  background:rgba(29,158,117,.25);
+  border-color:#42D0A2;
+  box-shadow:0 0 8px rgba(42,208,162,.3);
+}
+.ms.s-hit .ms-a{color:#9FE1CB;}
+.ms.s-hit .ms-v{color:#42D0A2;font-size:14px;}
+
+/* target indicator */
+.target-pill{
+  display:inline-block;
+  background:rgba(95,203,239,.12);
+  border:1px solid rgba(95,203,239,.35);
+  border-radius:20px;padding:3px 12px;
+  font-family:var(--font-mono);font-size:11px;color:#5FCBEF;
+  font-weight:700;margin-right:6px;
+}
+
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="h-left">
+      <div class="h-icon">🧠</div>
+      <div>
+        <div class="h-title">Demo Hierarki Memori</div>
+        <div class="h-sub">Arsitektur dan Organisasi Komputer &nbsp;·&nbsp; Modul 11</div>
+      </div>
+    </div>
+    <img id="logo" alt="I·TeCH"
+      style="height:28px;object-fit:contain;background:white;border-radius:5px;padding:2px 7px;">
+  </header>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab(this,'hierarki')">🏔️&nbsp; Hierarki Memori</button>
+    <button class="tab-btn"        onclick="showTab(this,'simulasi')">🔄&nbsp; Simulasi Akses CPU</button>
+  </div>
+
+  <!-- ══ TAB 1: HIERARKI ══ -->
+  <div class="tab-section active" id="sec-hierarki">
+    <div class="content">
+
+      <!-- LEFT: pyramid + nav -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="pyramid-label">Semakin ke atas = lebih cepat, lebih kecil, lebih mahal</div>
+        <div class="pyramid-wrap" id="pyramid">
+          <div class="layer l-register" id="ly-register" onclick="selectLayer('register')">
+            <span>⚡ Register</span>
+            <span class="r-info">~1 ns &nbsp;·&nbsp; Bytes</span>
+          </div>
+          <div class="arrow-dn" id="ar-0"></div>
+          <div class="layer l-cache" id="ly-cache" onclick="selectLayer('cache')">
+            <span>🔷 Cache (L1/L2/L3)</span>
+            <span class="r-info">2–15 ns &nbsp;·&nbsp; KB–MB</span>
+          </div>
+          <div class="arrow-dn" id="ar-1"></div>
+          <div class="layer l-ram" id="ly-ram" onclick="selectLayer('ram')">
+            <span>💾 RAM (Main Memory)</span>
+            <span class="r-info">50–100 ns &nbsp;·&nbsp; GB</span>
+          </div>
+          <div class="arrow-dn" id="ar-2"></div>
+          <div class="layer l-storage" id="ly-storage" onclick="selectLayer('storage')">
+            <span>🗄️ Storage Sekunder (SSD/HDD)</span>
+            <span class="r-info">0.1–10 ms &nbsp;·&nbsp; TB</span>
+          </div>
+        </div>
+        <p class="pyramid-hint">Klik lapisan untuk melihat detail</p>
+        <div class="nav-btns">
+          <button class="nav-btn" id="nb-register" onclick="selectLayer('register')">⚡ Register</button>
+          <button class="nav-btn" id="nb-cache"    onclick="selectLayer('cache')">🔷 Cache</button>
+          <button class="nav-btn" id="nb-ram"      onclick="selectLayer('ram')">💾 RAM</button>
+          <button class="nav-btn" id="nb-storage"  onclick="selectLayer('storage')">🗄️ Storage</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: detail panel -->
+      <div class="detail-panel" id="detail-panel">
+        <div class="detail-empty" id="detail-empty">
+          Pilih salah satu lapisan<br>untuk melihat penjelasan detail
+        </div>
+        <div id="detail-content" style="display:none;display:flex;flex-direction:column;gap:10px;">
+
+          <div class="detail-title" id="d-title">
+            Register
+            <span class="vol-badge volatile" id="d-vol">⚡ Volatile</span>
+          </div>
+
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="di-label">⏱ Kecepatan</div>
+              <div class="di-val" id="d-speed">~1 ns</div>
+            </div>
+            <div class="detail-item">
+              <div class="di-label">📦 Kapasitas</div>
+              <div class="di-val" id="d-cap">Bytes</div>
+            </div>
+            <div class="detail-item">
+              <div class="di-label">📍 Lokasi</div>
+              <div class="di-val" id="d-loc">Di dalam inti CPU</div>
+            </div>
+            <div class="detail-item">
+              <div class="di-label">🔬 Teknologi</div>
+              <div class="di-val" id="d-tech">Flip-flop / SRAM</div>
+            </div>
+          </div>
+
+          <p class="detail-desc" id="d-desc">—</p>
+
+          <div class="detail-row">
+            <div class="detail-box">
+              <div class="db-label">💡 Contoh</div>
+              <code id="d-contoh">—</code>
+            </div>
+            <div class="analogi-box" id="d-analogi">—</div>
+          </div>
+
+          <!-- Speed chart -->
+          <div class="speed-section">
+            <div class="speed-title">Perbandingan kecepatan akses (skala log)</div>
+            <div id="speed-chart"></div>
+            <p style="font-size:10px;color:var(--muted);margin-top:4px;">
+              HDD ~10 juta× lebih lambat dari Register
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ TAB 2: SIMULASI ══ -->
+  <div class="tab-section" id="sec-simulasi">
+    <div style="display:flex;flex-direction:column;gap:11px;padding:14px 0 4px;flex:1;min-height:0;overflow-y:auto;">
+
+      <p style="font-size:11px;color:var(--muted);line-height:1.6;">
+        CPU mencari &nbsp;<span class="target-pill">0x00A8 = 42</span>&mdash;
+        tiap lapisan memori dipindai. Perhatikan slot mana yang <span style="color:#F09595;font-weight:700;">✗ Miss</span>
+        dan mana yang <span style="color:#42D0A2;font-weight:700;">✓ Hit</span>.
+      </p>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="sim-btn primary"   onclick="simStart()">▶ Mulai</button>
+        <button class="sim-btn secondary" id="btn-next" onclick="simNext()" disabled>⏭ Langkah</button>
+        <button class="sim-btn secondary" id="btn-auto" onclick="simAuto()" disabled>⏩ Auto</button>
+        <button class="sim-btn secondary" onclick="simReset()">↺ Reset</button>
+      </div>
+
+      <!-- 4 memory cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+
+        <div class="mlc idle" id="mlc-register">
+          <div class="mlc-head">
+            <span class="mlc-icon">⚡</span>
+            <span class="mlc-name">Register</span>
+            <span class="mlc-badge" id="bd-register"></span>
+          </div>
+          <div class="mlc-slots">
+            <div class="ms" id="ms-r0"><span class="ms-a">R1</span><span class="ms-v">07</span></div>
+            <div class="ms" id="ms-r1"><span class="ms-a">R2</span><span class="ms-v">00</span></div>
+            <div class="ms" id="ms-r2"><span class="ms-a">R3</span><span class="ms-v">03</span></div>
+            <div class="ms" id="ms-r3"><span class="ms-a">R4</span><span class="ms-v">00</span></div>
+          </div>
+        </div>
+
+        <div class="mlc idle" id="mlc-cache">
+          <div class="mlc-head">
+            <span class="mlc-icon">🔷</span>
+            <span class="mlc-name">Cache L1/L2/L3</span>
+            <span class="mlc-badge" id="bd-cache"></span>
+          </div>
+          <div class="mlc-slots">
+            <div class="ms" id="ms-c0"><span class="ms-a">0x10</span><span class="ms-v">FF</span></div>
+            <div class="ms" id="ms-c1"><span class="ms-a">0x44</span><span class="ms-v">12</span></div>
+            <div class="ms" id="ms-c2"><span class="ms-a">0x80</span><span class="ms-v">9B</span></div>
+            <div class="ms" id="ms-c3"><span class="ms-a">0x91</span><span class="ms-v">03</span></div>
+          </div>
+        </div>
+
+        <div class="mlc idle" id="mlc-ram">
+          <div class="mlc-head">
+            <span class="mlc-icon">💾</span>
+            <span class="mlc-name">RAM (Main Memory)</span>
+            <span class="mlc-badge" id="bd-ram"></span>
+          </div>
+          <div class="mlc-slots">
+            <div class="ms" id="ms-m0"><span class="ms-a">0x90</span><span class="ms-v">2E</span></div>
+            <div class="ms" id="ms-m1"><span class="ms-a">0x98</span><span class="ms-v">F1</span></div>
+            <div class="ms" id="ms-m2"><span class="ms-a">0xA0</span><span class="ms-v">77</span></div>
+            <div class="ms" id="ms-m3"><span class="ms-a">0xA8</span><span class="ms-v">2A</span></div>
+          </div>
+        </div>
+
+        <div class="mlc idle" id="mlc-storage">
+          <div class="mlc-head">
+            <span class="mlc-icon">🗄️</span>
+            <span class="mlc-name">Storage (SSD/HDD)</span>
+            <span class="mlc-badge" id="bd-storage"></span>
+          </div>
+          <div class="mlc-slots">
+            <div class="ms" id="ms-s0"><span class="ms-a">doc</span><span class="ms-v">.txt</span></div>
+            <div class="ms" id="ms-s1"><span class="ms-a">img</span><span class="ms-v">.png</span></div>
+            <div class="ms" id="ms-s2"><span class="ms-a">app</span><span class="ms-v">.exe</span></div>
+            <div class="ms" id="ms-s3"><span class="ms-a">db</span><span class="ms-v">.bin</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ALU — shown after register loaded -->
+      <div class="mlc idle" id="mlc-alu" style="display:none;">
+        <div class="mlc-head">
+          <span class="mlc-icon">&#9881;&#65039;</span>
+          <span class="mlc-name">ALU (Arithmetic Logic Unit)</span>
+          <span class="mlc-badge" id="bd-alu"></span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+          <div class="ms" id="alu-in1"><span class="ms-a">IN-1</span><span class="ms-v" id="alu-v1">--</span></div>
+          <div class="ms" id="alu-in2"><span class="ms-a">IN-2</span><span class="ms-v">05</span></div>
+          <div class="ms" id="alu-op" ><span class="ms-a">OP</span><span class="ms-v">ADD</span></div>
+          <div class="ms" id="alu-out"><span class="ms-a">OUT</span><span class="ms-v" id="alu-vout">--</span></div>
+        </div>
+      </div>
+
+      <div id="sim-status" style="font-size:11px;color:var(--muted);font-family:var(--font-mono);
+           padding:4px 0;">Tekan Mulai untuk memulai simulasi</div>
+      <div id="sim-result-msg" style="display:none;font-size:12px;line-height:1.7;
+           padding:10px 14px;border-radius:8px;"></div>
+    </div>
+  </div>
+
+  
+  <footer>
+    Arismunandar, M.T.I. &nbsp;·&nbsp; Arsitektur dan Organisasi Komputer &nbsp;·&nbsp; STTI NIIT Jakarta
+  </footer>
+
+</div>
+<script>
+var LOGO_B64 = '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';
+document.getElementById('logo').src = 'data:image/jpeg;base64,' + LOGO_B64;
+
+// ── TAB SWITCH ──
+function showTab(btn, id) {
+  document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── LAYER DATA ──
+var LAYERS = {
+  register: {
+    label: '⚡ Register', volatile: true,
+    speed: '~1 ns', cap: 'Bytes', loc: 'Di dalam inti CPU', tech: 'Flip-flop / SRAM',
+    desc: 'Register adalah memori tercepat dan terkecil dalam sistem komputer. Letaknya langsung di dalam inti CPU sehingga dapat diakses dalam satu siklus clock. Digunakan untuk menyimpan nilai yang sedang dihitung ALU, seperti operand dan hasil sementara.',
+    contoh: 'EAX, EBX, ESP (x86)\nIP, SP, LR (ARM)',
+    analogi: '📌 Meja kerja — benda yang sedang Anda pegang sekarang.',
+    color: '#533AB7',
+    speedHL: ['Register']
+  },
+  cache: {
+    label: '🔷 Cache (L1/L2/L3)', volatile: true,
+    speed: '2–15 ns', cap: 'KB – MB', loc: 'Di dalam / dekat chip CPU', tech: 'SRAM',
+    desc: 'Cache adalah buffer berkecepatan tinggi antara CPU dan RAM. CPU pertama mencari data di cache (cache hit). Jika tidak ada (cache miss), data diambil dari RAM lalu disalin ke cache. L1 paling cepat & kecil, L3 lebih besar tapi lebih lambat.',
+    contoh: 'L1: 32–256 KB\nL2: 256 KB–4 MB\nL3: 4–32 MB',
+    analogi: '📌 Laci meja — dokumen yang sering dipakai disimpan di sini.',
+    color: '#0F6E56',
+    speedHL: ['Cache L1', 'Cache L3']
+  },
+  ram: {
+    label: '💾 RAM (Main Memory)', volatile: true,
+    speed: '50–100 ns', cap: 'GB', loc: 'DIMM slot di motherboard', tech: 'DRAM (DDR4/DDR5)',
+    desc: 'RAM adalah memori utama tempat program dan data yang sedang aktif disimpan. Setiap aplikasi yang berjalan membutuhkan ruang di RAM. Bersifat volatile — data hilang saat komputer dimatikan. OS mengelola alokasi RAM menggunakan paging dan segmentasi.',
+    contoh: '8 GB, 16 GB, 32 GB\n(tipikal PC modern)',
+    analogi: '📌 Meja kantor — semua file yang sedang dikerjakan hari ini.',
+    color: '#185FA5',
+    speedHL: ['RAM']
+  },
+  storage: {
+    label: '🗄️ Storage (SSD/HDD)', volatile: false,
+    speed: '0.1–10 ms', cap: 'TB', loc: 'Drive internal / eksternal', tech: 'NAND Flash / Magnetic Disk',
+    desc: 'Storage sekunder menyimpan data secara permanen — tidak hilang saat mati. Jauh lebih lambat dari RAM tetapi kapasitasnya sangat besar. SSD memakai flash memory tanpa bagian bergerak. HDD memakai piringan magnetik berputar.',
+    contoh: 'SSD NVMe: ~0.1 ms\nSATA SSD: ~0.5 ms\nHDD: ~5–10 ms',
+    analogi: '📌 Lemari arsip — semua dokumen tersimpan, butuh waktu untuk mengambilnya.',
+    color: '#854F0B',
+    speedHL: ['SSD', 'HDD']
+  }
+};
+
+var SPEED_ROWS = [
+  { name: 'Register',  color: '#7F77DD', pct: 5,  val: '~1 ns',           key: 'register' },
+  { name: 'Cache L1',  color: '#1D9E75', pct: 9,  val: '~2 ns',           key: 'cache'    },
+  { name: 'Cache L3',  color: '#5DCAA5', pct: 14, val: '~15 ns',          key: 'cache'    },
+  { name: 'RAM',       color: '#378ADD', pct: 38, val: '~80 ns',           key: 'ram'      },
+  { name: 'SSD',       color: '#BA7517', pct: 72, val: '~100.000 ns',      key: 'storage'  },
+  { name: 'HDD',       color: '#A32D2D', pct: 95, val: '~10.000.000 ns',   key: 'storage'  },
+];
+
+var activeLayer = null;
+
+function selectLayer(id) {
+  // Toggle off if same
+  if (activeLayer === id) {
+    activeLayer = null;
+    document.querySelectorAll('.layer').forEach(function(l) { l.classList.remove('active'); });
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.arrow-dn').forEach(function(a) { a.classList.remove('lit'); });
+    document.getElementById('detail-empty').style.display = 'flex';
+    document.getElementById('detail-content').style.display = 'none';
+    return;
+  }
+
+  activeLayer = id;
+  var d = LAYERS[id];
+
+  // Update pyramid highlights
+  document.querySelectorAll('.layer').forEach(function(l) { l.classList.remove('active'); });
+  document.getElementById('ly-' + id).classList.add('active');
+
+  // Light up arrows above active layer
+  var order = ['register','cache','ram','storage'];
+  var idx = order.indexOf(id);
+  document.querySelectorAll('.arrow-dn').forEach(function(a, i) {
+    a.classList.toggle('lit', i < idx);
+  });
+
+  // Nav buttons
+  document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nb-' + id).classList.add('active');
+
+  // Fill detail
+  document.getElementById('d-title').childNodes[0].textContent = d.label + ' ';
+  var vol = document.getElementById('d-vol');
+  vol.textContent = d.volatile ? '⚡ Volatile' : '🔒 Non-Volatile';
+  vol.className = 'vol-badge ' + (d.volatile ? 'volatile' : 'nonvolatile');
+  document.getElementById('d-speed').textContent  = d.speed;
+  document.getElementById('d-cap').textContent    = d.cap;
+  document.getElementById('d-loc').textContent    = d.loc;
+  document.getElementById('d-tech').textContent   = d.tech;
+  document.getElementById('d-desc').textContent   = d.desc;
+  document.getElementById('d-contoh').textContent = d.contoh;
+  document.getElementById('d-analogi').textContent = d.analogi;
+
+  // Speed chart
+  var chart = document.getElementById('speed-chart');
+  chart.innerHTML = '';
+  SPEED_ROWS.forEach(function(row) {
+    var isHL = (row.key === id);
+    var div = document.createElement('div');
+    div.className = 'speed-row' + (isHL ? ' hl' : '');
+    div.innerHTML =
+      '<span class="speed-label">' + row.name + '</span>' +
+      '<div class="speed-bar-wrap"><div class="speed-bar" style="width:' + row.pct + '%;background:' + row.color + ';"></div></div>' +
+      '<span class="speed-val">' + row.val + '</span>';
+    chart.appendChild(div);
+  });
+
+  document.getElementById('detail-empty').style.display = 'none';
+  document.getElementById('detail-content').style.display = 'flex';
+  document.getElementById('detail-content').style.flexDirection = 'column';
+  document.getElementById('detail-content').style.gap = '10px';
+}
+
+
+
+
+
+// ══ SIMULATION ══
+var simStep    = -1;
+var simRunning = false;
+var autoTimer  = null;
+
+var SIM_LAYERS = [
+  { id:'register', slots:['ms-r0','ms-r1','ms-r2','ms-r3'], target:-1, found:false },
+  { id:'cache',    slots:['ms-c0','ms-c1','ms-c2','ms-c3'], target:-1, found:false },
+  { id:'ram',      slots:['ms-m0','ms-m1','ms-m2','ms-m3'], target:3,  found:true  },
+];
+
+// ── Phase setelah hit: copy ke cache & register ──
+var POST_HIT_STEPS = [
+  {
+    action: 'copy-cache',
+    msg: 'CPU menyalin data ke Cache untuk akses berikutnya lebih cepat...'
+  },
+  {
+    action: 'copy-register',
+    msg: 'Data dimuat ke Register R1 — siap digunakan ALU!'
+  }
+];
+
+function setCard(id, state) {
+  var el = document.getElementById('mlc-' + id);
+  if (!el) return;
+  el.classList.remove('idle','scanning','miss','hit','done','loading');
+  if (state) el.classList.add(state);
+}
+function setBadge(id, cls, txt) {
+  var el = document.getElementById('bd-' + id);
+  if (!el) return;
+  el.className = 'mlc-badge ' + cls;
+  el.textContent = txt;
+}
+
+function scanSlots(layer, callback) {
+  var slots  = layer.slots;
+  var target = layer.target;
+  var delay  = 0;
+  slots.forEach(function(sid, i) {
+    (function(slotId, idx, d) {
+      setTimeout(function() {
+        var el = document.getElementById(slotId);
+        el.classList.add('sweep');
+        setTimeout(function() {
+          el.classList.remove('sweep');
+          if (idx === target) {
+            el.classList.add('s-hit');
+          } else if (target === -1) {
+            el.classList.add('s-miss');
+          }
+          if (idx === slots.length - 1 && callback) {
+            setTimeout(callback, 200);
+          }
+        }, 350);
+      }, d);
+    })(sid, i, delay);
+    delay += 260;
+  });
+}
+
+// copy animation: highlight target slot with a pulse then change style
+function copyToLayer(layerId, slotIds, newAddr, newVal, badgeCls, badgeTxt, callback) {
+  setCard(layerId, 'loading');
+
+  // pulse each slot briefly then show new value
+  slotIds.forEach(function(sid, i) {
+    (function(slotId, idx) {
+      setTimeout(function() {
+        var el = document.getElementById(slotId);
+        el.classList.add('sweep');
+        setTimeout(function() {
+          el.classList.remove('sweep');
+          if (idx === 0) {
+            // first slot gets the copied data
+            el.classList.add('s-hit');
+            el.querySelector('.ms-a').textContent = newAddr;
+            el.querySelector('.ms-v').textContent = newVal;
+          }
+          if (idx === slotIds.length - 1) {
+            setCard(layerId, 'hit');
+            setBadge(layerId, badgeCls, badgeTxt);
+            if (callback) setTimeout(callback, 300);
+          }
+        }, 280);
+      }, idx * 120);
+    })(sid, i);
+  });
+}
+
+function runPostHit(phIdx) {
+  if (phIdx >= POST_HIT_STEPS.length) {
+    // All done — show final message
+    showFinalMsg();
+    return;
+  }
+
+  simRunning = true;
+  document.getElementById('btn-next').disabled = true;
+  document.getElementById('btn-auto').disabled = true;
+
+  var step = POST_HIT_STEPS[phIdx];
+
+  // Update status label
+  var statusEl = document.getElementById('sim-status');
+  if (statusEl) statusEl.textContent = step.msg;
+
+  if (step.action === 'copy-cache') {
+    // Copy RAM hit data into cache
+    copyToLayer(
+      'cache',
+      ['ms-c0','ms-c1','ms-c2','ms-c3'],
+      '0xA8', '2A',
+      'b-hit', '✓ Cached',
+      function() {
+        simRunning = false;
+        simStep = 'post-1';
+        document.getElementById('btn-next').disabled = false;
+        document.getElementById('btn-auto').disabled = false;
+        if (autoTimer !== null) {
+          autoTimer = setTimeout(function() { runPostHit(1); }, 600);
+        }
+      }
+    );
+
+  } else if (step.action === 'alu-process') {
+    var aluCard = document.getElementById('mlc-alu');
+    aluCard.style.display = 'block';
+    setCard('alu', 'scanning');
+    setBadge('alu', 'b-scan', '...');
+    // Load IN-1 from R1
+    setTimeout(function() {
+      var el = document.getElementById('alu-in1');
+      el.classList.add('sweep');
+      setTimeout(function() {
+        el.classList.remove('sweep'); el.classList.add('s-hit');
+        document.getElementById('alu-v1').textContent = '2A';
+      }, 300);
+    }, 200);
+    // Highlight OP
+    setTimeout(function() {
+      var el = document.getElementById('alu-op');
+      el.classList.add('sweep');
+      setTimeout(function() { el.classList.remove('sweep'); el.classList.add('s-hit'); }, 300);
+    }, 650);
+    // Output result 0x2A + 0x05 = 0x2F (47)
+    setTimeout(function() {
+      var el = document.getElementById('alu-out');
+      el.classList.add('sweep');
+      setTimeout(function() {
+        el.classList.remove('sweep'); el.classList.add('s-hit');
+        document.getElementById('alu-vout').textContent = '2F';
+        setCard('alu', 'hit');
+        setBadge('alu', 'b-hit', '0x2F = 47');
+        simRunning = false;
+        simStep = 'done';
+        if (autoTimer !== null) {
+          autoTimer = setTimeout(showFinalMsg, 400);
+        } else {
+          showFinalMsg();
+        }
+      }, 300);
+    }, 1100);
+  } else if (step.action === 'copy-register') {
+    // Copy into register R1
+    copyToLayer(
+      'register',
+      ['ms-r0','ms-r1','ms-r2','ms-r3'],
+      'R1', '2A',
+      'b-hit', '✓ R1=2A',
+      function() {
+        simRunning = false;
+        simStep = 'done';
+        if (autoTimer !== null) {
+          autoTimer = setTimeout(showFinalMsg, 300);
+        } else {
+          showFinalMsg();
+        }
+      }
+    );
+  }
+}
+
+function showFinalMsg() {
+  document.getElementById('btn-next').disabled = true;
+  document.getElementById('btn-auto').disabled = true;
+
+  var statusEl = document.getElementById('sim-status');
+  if (statusEl) statusEl.textContent = 'Selesai — R1 = 0x2A (42)';
+
+  var msg = document.getElementById('sim-result-msg');
+  msg.style.display   = 'block';
+  msg.style.background = 'rgba(15,110,86,.15)';
+  msg.style.border     = '1px solid rgba(29,158,117,.4)';
+  msg.style.color      = '#42D0A2';
+  msg.innerHTML =
+    '<strong>✓ Alur lengkap:</strong><br>' +
+    'Register ✗ &nbsp;→&nbsp; Cache ✗ &nbsp;→&nbsp; <span style="color:#5FCBEF">RAM ✓ (0xA8 = 0x2A)</span>' +
+    '&nbsp;→&nbsp; <span style="color:#42D0A2">Cache disalin</span>' +
+    '&nbsp;→&nbsp; <span style="color:#42D0A2">R1 = 0x2A (42) siap digunakan ALU</span>';
+}
+
+function runStep(idx) {
+  if (idx >= SIM_LAYERS.length) return;
+  simRunning = true;
+  document.getElementById('btn-next').disabled = true;
+  document.getElementById('btn-auto').disabled = true;
+
+  var layer     = SIM_LAYERS[idx];
+  var statusEl  = document.getElementById('sim-status');
+  if (statusEl) statusEl.textContent = 'Mencari 0x00A8 di ' + layer.id + '...';
+
+  setCard(layer.id, 'scanning');
+  setBadge(layer.id, 'b-scan', '...');
+
+  scanSlots(layer, function() {
+    if (layer.found) {
+      setCard(layer.id, 'hit');
+      setBadge(layer.id, 'b-hit', '✓ HIT');
+
+      // Mark storage as skipped
+      setCard('storage', 'done');
+      setBadge('storage', 'b-skip', '— skip');
+
+      simRunning = false;
+      simStep    = 'post-0';
+      document.getElementById('btn-next').disabled = false;
+      document.getElementById('btn-auto').disabled = false;
+      if (statusEl) statusEl.textContent = 'Hit! Sekarang salin data ke Cache...';
+      if (autoTimer !== null) {
+        autoTimer = setTimeout(function() { runPostHit(0); }, 600);
+      }
+
+    } else {
+      setCard(layer.id, 'miss');
+      setBadge(layer.id, 'b-miss', '✗ Miss');
+      simRunning = false;
+      simStep    = idx + 1;
+      if (simStep < SIM_LAYERS.length) {
+        document.getElementById('btn-next').disabled = false;
+        document.getElementById('btn-auto').disabled = false;
+      }
+      if (statusEl) statusEl.textContent = 'Miss — lanjut ke lapisan berikutnya...';
+      if (autoTimer !== null) {
+        autoTimer = setTimeout(function() { runStep(simStep); }, 500);
+      }
+    }
+  });
+}
+
+function simStart() {
+  simReset();
+  simStep = 0;
+  document.getElementById('btn-next').disabled = false;
+  document.getElementById('btn-auto').disabled = false;
+  var statusEl = document.getElementById('sim-status');
+  if (statusEl) statusEl.textContent = 'Mulai mencari 0x00A8 = 42 dari Register...';
+}
+function simNext() {
+  if (simRunning) return;
+  if (simStep === 'post-0') { autoTimer = null; runPostHit(0); return; }
+  if (simStep === 'post-1') { autoTimer = null; runPostHit(1); return; }
+  if (simStep === 'post-2') { autoTimer = null; runPostHit(2); return; }
+  if (typeof simStep === 'number' && simStep >= 0 && simStep < SIM_LAYERS.length) {
+    autoTimer = null; runStep(simStep);
+  }
+}
+function simAuto() {
+  if (simRunning || simStep < 0) return;
+  autoTimer = true;
+  if (simStep === 'post-0') { runPostHit(0); return; }
+  if (simStep === 'post-1') { runPostHit(1); return; }
+  if (simStep === 'post-2') { runPostHit(2); return; }
+  if (typeof simStep === 'number') runStep(simStep);
+}
+function simReset() {
+  clearTimeout(autoTimer);
+  autoTimer = null; simStep = -1; simRunning = false;
+
+  SIM_LAYERS.forEach(function(l) { setCard(l.id, 'idle'); setBadge(l.id, '', ''); });
+  setCard('storage', 'idle'); setBadge('storage', '', '');
+
+  // Reset register slots to original values
+  var regOrig = [['R1','07'],['R2','00'],['R3','03'],['R4','00']];
+  ['ms-r0','ms-r1','ms-r2','ms-r3'].forEach(function(sid, i) {
+    var el = document.getElementById(sid);
+    if (!el) return;
+    el.className = 'ms';
+    el.querySelector('.ms-a').textContent = regOrig[i][0];
+    el.querySelector('.ms-v').textContent = regOrig[i][1];
+  });
+
+  // Reset cache slots to original values
+  var cacheOrig = [['0x10','FF'],['0x44','12'],['0x80','9B'],['0x91','03']];
+  ['ms-c0','ms-c1','ms-c2','ms-c3'].forEach(function(sid, i) {
+    var el = document.getElementById(sid);
+    if (!el) return;
+    el.className = 'ms';
+    el.querySelector('.ms-a').textContent = cacheOrig[i][0];
+    el.querySelector('.ms-v').textContent = cacheOrig[i][1];
+  });
+
+  // Reset RAM and storage
+  ['ms-m0','ms-m1','ms-m2','ms-m3','ms-s0','ms-s1','ms-s2','ms-s3'].forEach(function(sid) {
+    var el = document.getElementById(sid);
+    if (el) el.className = 'ms';
+  });
+
+  var msg = document.getElementById('sim-result-msg');
+  if (msg) { msg.style.display = 'none'; msg.innerHTML = ''; }
+  var statusEl = document.getElementById('sim-status');
+  if (statusEl) statusEl.textContent = 'Tekan Mulai untuk memulai simulasi';
+  document.getElementById('btn-next').disabled = true;
+  document.getElementById('btn-auto').disabled = true;
+  var aluCard = document.getElementById('mlc-alu');
+  if (aluCard) aluCard.style.display = 'none';
+  setCard('alu','idle'); setBadge('alu','','');
+  ['alu-in1','alu-in2','alu-op','alu-out'].forEach(function(s) {
+    var e = document.getElementById(s); if (e) e.className = 'ms';
+  });
+  var v1 = document.getElementById('alu-v1'); if (v1) v1.textContent = '--';
+  var vo = document.getElementById('alu-vout'); if (vo) vo.textContent = '--';
+}
+
+
+</script>
+</body>
+</html>

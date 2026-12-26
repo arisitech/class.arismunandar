@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Sistem Bus | Arkom Modul 7</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg:       #0D0F1A;
+    --bg2:      #131626;
+    --bg3:      #1A1D2E;
+    --panel:    #1F2340;
+    --border:   #2A2E4A;
+    --navy:     #1A1A2E;
+    --accent:   #5FCBEF;
+    --green:    #42D0A2;
+    --orange:   #F59E0B;
+    --red:      #F96167;
+    --white:    #E8EAF6;
+    --gray:     #8892B0;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left h1 {
+    font-size: 18px; font-weight: 800; letter-spacing: -0.3px;
+    color: var(--white);
+  }
+  .header-left p {
+    font-size: 12px; color: var(--gray); margin-top: 2px;
+    font-family: var(--mono);
+  }
+  .header-badge {
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    color: var(--navy);
+    font-size: 11px; font-weight: 700;
+    padding: 5px 14px; border-radius: 20px;
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── TABS ────────────────────────────────── */
+  .tabs {
+    display: flex;
+    padding: 0 40px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .tab-btn {
+    padding: 14px 22px;
+    background: none; border: none;
+    color: var(--gray);
+    font-family: var(--sans); font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--white); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ── CONTENT ─────────────────────────────── */
+  .content { padding: 36px 40px; max-width: 1100px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── SECTION TITLE ───────────────────────── */
+  .section-title {
+    font-size: 22px; font-weight: 800;
+    color: var(--white); margin-bottom: 6px;
+  }
+  .section-sub {
+    font-size: 13px; color: var(--gray);
+    font-family: var(--mono); margin-bottom: 32px;
+  }
+
+  /* ── CARD ────────────────────────────────── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700;
+    color: var(--gray); text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 16px;
+    font-family: var(--mono);
+  }
+
+  /* ── BUTTONS ─────────────────────────────── */
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 8px;
+    font-family: var(--sans); font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.18s; letter-spacing: 0.2px;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--navy);
+  }
+  .btn-primary:hover { background: #7DD9F5; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: var(--bg3); color: var(--white);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green { background: var(--green); color: var(--navy); }
+  .btn-green:hover { background: #5DDDB5; }
+
+  /* ── SELECT ──────────────────────────────── */
+  select, input[type=range], input[type=number] {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--white);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: var(--mono); font-size: 13px;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  /* ════════════════════════════════════════════
+     TAB 1 — SIMULASI TRANSFER DATA
+  ════════════════════════════════════════════ */
+  .bus-diagram {
+    position: relative;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 40px 30px;
+    margin-bottom: 24px;
+    min-height: 260px;
+    overflow: hidden;
+  }
+
+  /* Components */
+  .comp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    position: relative;
+  }
+  .comp {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    min-width: 110px;
+    position: relative;
+    z-index: 2;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .comp.active-comp {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(95,203,239,0.25);
+  }
+  .comp-label {
+    font-size: 11px; font-weight: 700; color: var(--gray);
+    text-transform: uppercase; letter-spacing: 1px;
+    font-family: var(--mono); margin-bottom: 4px;
+  }
+  .comp-name {
+    font-size: 16px; font-weight: 800; color: var(--white);
+  }
+  .comp-detail {
+    font-size: 11px; color: var(--accent);
+    font-family: var(--mono); margin-top: 4px;
+  }
+
+  /* Bus lanes */
+  .bus-lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .bus-lane {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .bus-lane-label {
+    font-size: 11px; font-weight: 700;
+    font-family: var(--mono);
+    width: 90px; text-align: right;
+    flex-shrink: 0;
+  }
+  .bus-line-wrap {
+    flex: 1; height: 28px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    position: relative; overflow: hidden;
+  }
+  .bus-fill {
+    position: absolute; top: 0; left: -100%;
+    height: 100%; width: 100%;
+    border-radius: 6px;
+    transition: none;
+    display: flex; align-items: center;
+    justify-content: center;
+    font-family: var(--mono); font-size: 11px;
+    font-weight: 700; color: var(--navy);
+  }
+  .bus-fill.addr { background: var(--orange); }
+  .bus-fill.data { background: var(--accent); }
+  .bus-fill.ctrl { background: var(--green); }
+  .bus-fill.animating {
+    animation: busSlide 0.8s ease-in-out forwards;
+  }
+  .bus-fill.reverse-anim {
+    animation: busSlideRev 0.8s ease-in-out forwards;
+  }
+  @keyframes busSlide {
+    0%   { left: -100%; }
+    40%  { left: 0%; }
+    60%  { left: 0%; }
+    100% { left: 100%; }
+  }
+  @keyframes busSlideRev {
+    0%   { left: 100%; }
+    40%  { left: 0%; }
+    60%  { left: 0%; }
+    100% { left: -100%; }
+  }
+
+  .bus-arrow {
+    font-size: 20px; flex-shrink: 0;
+    color: var(--gray); transition: color 0.3s;
+    width: 24px; text-align: center;
+  }
+  .bus-arrow.lit { color: var(--accent); }
+
+  /* RAM visual */
+  .ram-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px; margin-top: 8px;
+  }
+  .ram-cell {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 2px;
+    text-align: center;
+    font-family: var(--mono); font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .ram-cell:hover { border-color: var(--accent); }
+  .ram-cell.selected {
+    border-color: var(--orange);
+    background: rgba(245,158,11,0.1);
+  }
+  .ram-cell.active-read {
+    border-color: var(--accent);
+    background: rgba(95,203,239,0.15);
+    box-shadow: 0 0 10px rgba(95,203,239,0.3);
+  }
+  .ram-cell.active-write {
+    border-color: var(--green);
+    background: rgba(66,208,162,0.15);
+    box-shadow: 0 0 10px rgba(66,208,162,0.3);
+  }
+  .ram-addr { color: var(--gray); font-size: 9px; display: block; margin-bottom: 2px; }
+  .ram-val  { color: var(--white); font-weight: 700; }
+
+  /* Controls row */
+  .ctrl-row {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-group label { font-size: 11px; color: var(--gray); font-family: var(--mono); }
+
+  /* Log */
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--mono); font-size: 12px;
+    height: 130px; overflow-y: auto;
+    line-height: 1.7;
+  }
+  .log-box::-webkit-scrollbar { width: 4px; }
+  .log-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .log-item { color: var(--gray); }
+  .log-item span.t { color: var(--accent); margin-right: 8px; }
+  .log-item.ok span.msg { color: var(--green); }
+  .log-item.info span.msg { color: var(--white); }
+  .log-item.warn span.msg { color: var(--orange); }
+
+  /* Phase badge */
+  .phase-badges {
+    display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .phase-badge {
+    padding: 5px 14px; border-radius: 20px;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border);
+    color: var(--gray); background: var(--bg3);
+    transition: all 0.3s;
+  }
+  .phase-badge.active {
+    background: var(--accent); color: var(--navy);
+    border-color: var(--accent);
+    box-shadow: 0 0 14px rgba(95,203,239,0.4);
+  }
+
+  /* ════════════════════════════════════════════
+     TAB 2 — ARBITRASI BUS
+  ════════════════════════════════════════════ */
+  .devices-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .device-card {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .device-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .device-card[data-dev="CPU"]::before   { background: var(--accent); }
+  .device-card[data-dev="GPU"]::before   { background: var(--green); }
+  .device-card[data-dev="DMA"]::before   { background: var(--orange); }
+  .device-card[data-dev="NIC"]::before   { background: var(--red); }
+  .device-card.requesting {
+    border-color: var(--orange);
+    box-shadow: 0 0 20px rgba(245,158,11,0.2);
+    animation: pulse-req 1s infinite;
+  }
+  .device-card.granted {
+    border-color: var(--green);
+    box-shadow: 0 0 24px rgba(66,208,162,0.35);
+  }
+  .device-card.denied { border-color: var(--red); opacity: 0.6; }
+  .device-card.waiting { border-color: var(--orange); opacity: 0.8; }
+  @keyframes pulse-req {
+    0%, 100% { box-shadow: 0 0 10px rgba(245,158,11,0.2); }
+    50%       { box-shadow: 0 0 25px rgba(245,158,11,0.5); }
+  }
+
+  .dev-icon { font-size: 28px; margin-bottom: 6px; }
+  .dev-name {
+    font-size: 16px; font-weight: 800; color: var(--white); margin-bottom: 4px;
+  }
+  .dev-priority {
+    font-size: 10px; color: var(--gray);
+    font-family: var(--mono); margin-bottom: 10px;
+  }
+  .dev-status {
+    font-size: 11px; font-weight: 700;
+    font-family: var(--mono); padding: 4px 10px;
+    border-radius: 12px; display: inline-block;
+    background: var(--bg3); color: var(--gray);
+    transition: all 0.3s;
+  }
+  .dev-status.req { background: rgba(245,158,11,0.15); color: var(--orange); }
+  .dev-status.win { background: rgba(66,208,162,0.15); color: var(--green); }
+  .dev-status.wait { background: rgba(95,203,239,0.1); color: var(--accent); }
+  .dev-status.deny { background: rgba(249,97,103,0.1); color: var(--red); }
+
+  .dev-req-btn {
+    width: 100%; margin-top: 10px;
+    padding: 7px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--gray);
+    border-radius: 7px; font-family: var(--mono); font-size: 11px;
+    cursor: pointer; transition: all 0.2s; font-weight: 700;
+  }
+  .dev-req-btn:hover { border-color: var(--orange); color: var(--orange); }
+  .dev-req-btn.active-req {
+    background: rgba(245,158,11,0.1);
+    border-color: var(--orange); color: var(--orange);
+  }
+  .dev-req-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Arbiter visual */
+  .arbiter-visual {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .arbiter-box {
+    background: var(--navy);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 22px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(95,203,239,0.15);
+    flex-shrink: 0;
+  }
+  .arbiter-box .label { font-size: 10px; color: var(--accent); font-family: var(--mono); font-weight: 700; margin-bottom: 4px; }
+  .arbiter-box .name  { font-size: 15px; font-weight: 800; color: var(--white); }
+  .queue-section { flex: 1; }
+  .queue-label { font-size: 11px; color: var(--gray); font-family: var(--mono); margin-bottom: 8px; }
+  .queue-items {
+    display: flex; gap: 6px; flex-wrap: wrap; min-height: 36px;
+    align-items: center;
+  }
+  .queue-item {
+    padding: 5px 12px; border-radius: 20px;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+  .queue-item.cpu { background: rgba(95,203,239,0.12); color: var(--accent); border-color: var(--accent); }
+  .queue-item.gpu { background: rgba(66,208,162,0.12); color: var(--green); border-color: var(--green); }
+  .queue-item.dma { background: rgba(245,158,11,0.12); color: var(--orange); border-color: var(--orange); }
+  .queue-item.nic { background: rgba(249,97,103,0.12); color: var(--red); border-color: var(--red); }
+
+  /* Method info */
+  .method-info {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    margin-bottom: 20px;
+    font-size: 13px; color: var(--gray); line-height: 1.6;
+  }
+  .method-info strong { color: var(--white); }
+
+  /* Daisy chain visual */
+  .daisy-chain {
+    display: flex; align-items: center; gap: 0;
+    margin: 12px 0; flex-wrap: nowrap; overflow-x: auto;
+  }
+  .daisy-node {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px;
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    white-space: nowrap; transition: all 0.3s; flex-shrink: 0;
+  }
+  .daisy-node.pass { border-color: var(--green); color: var(--green); background: rgba(66,208,162,0.08); }
+  .daisy-node.stop { border-color: var(--orange); color: var(--orange); background: rgba(245,158,11,0.12); }
+  .daisy-arrow {
+    color: var(--gray); font-size: 16px; padding: 0 4px; flex-shrink: 0;
+    transition: color 0.3s;
+  }
+  .daisy-arrow.active { color: var(--green); }
+
+  /* ════════════════════════════════════════════
+     TAB 3 — KALKULATOR BANDWIDTH
+  ════════════════════════════════════════════ */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  .input-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .input-row:last-child { border-bottom: none; }
+  .input-label {
+    font-size: 13px; color: var(--white); font-weight: 600;
+  }
+  .input-sub { font-size: 11px; color: var(--gray); font-family: var(--mono); margin-top: 2px; }
+  .input-val {
+    font-family: var(--mono); font-size: 15px; font-weight: 700;
+    color: var(--accent); text-align: right; min-width: 80px;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 140px; height: 4px;
+    background: var(--border); border-radius: 2px;
+    padding: 0; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent); border-radius: 50%;
+    cursor: pointer;
+  }
+
+  /* Result cards */
+  .result-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin-bottom: 24px;
+  }
+  .result-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+    text-align: center;
+  }
+  .result-card .r-label {
+    font-size: 10px; color: var(--gray);
+    font-family: var(--mono); text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .result-card .r-val {
+    font-size: 22px; font-weight: 800; color: var(--accent);
+    font-family: var(--mono);
+  }
+  .result-card .r-unit {
+    font-size: 11px; color: var(--gray); margin-top: 4px;
+  }
+
+  /* Bar chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 100px;
+    align-items: center; gap: 12px;
+  }
+  .bar-name {
+    font-family: var(--mono); font-size: 11px; color: var(--gray);
+    text-align: right;
+  }
+  .bar-track {
+    height: 22px; background: var(--bg3);
+    border-radius: 4px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 4px;
+    transition: width 0.6s cubic-bezier(.34,1.56,.64,1);
+    display: flex; align-items: center; padding-left: 8px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--navy); white-space: nowrap;
+  }
+  .bar-bw {
+    font-family: var(--mono); font-size: 11px; color: var(--white);
+    text-align: right;
+  }
+  .highlight-row .bar-name { color: var(--white); font-weight: 700; }
+  .highlight-row .bar-track { border: 1px solid var(--accent); }
+
+  /* Grid layout helpers */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .gap-sm { gap: 12px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .content { padding: 24px 20px; }
+    .tabs { padding: 0 20px; }
+    .header { padding: 14px 20px; }
+    .devices-grid { grid-template-columns: repeat(2, 1fr); }
+    .calc-grid { grid-template-columns: 1fr; }
+    .result-cards { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>Demo Interaktif — Sistem Bus</h1>
+    <p>Arsitektur dan Organisasi Komputer · Modul 7 · STTI NIIT Jakarta</p>
+  </div>
+  <div class="header-badge">MODUL 7</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(0)">🚌 Simulasi Transfer Data</button>
+  <button class="tab-btn" onclick="switchTab(1)">⚖️ Simulasi Arbitrasi Bus</button>
+  <button class="tab-btn" onclick="switchTab(2)">📊 Kalkulator Bandwidth</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 1 — SIMULASI TRANSFER DATA
+═══════════════════════════════════════════════════ -->
+<div class="content">
+<div class="tab-panel active" id="tab0">
+  <div class="section-title">Simulasi Transfer Data Bus</div>
+  <div class="section-sub">// Lihat bagaimana CPU membaca atau menulis data ke RAM melalui tiga jenis bus</div>
+
+  <!-- Controls -->
+  <div class="ctrl-row">
+    <div class="ctrl-group">
+      <label>Operasi</label>
+      <select id="opSelect">
+        <option value="read">READ — CPU baca dari RAM</option>
+        <option value="write">WRITE — CPU tulis ke RAM</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Data (jika WRITE)</label>
+      <select id="dataVal">
+        <option value="0xA5">0xA5</option>
+        <option value="0x3F">0x3F</option>
+        <option value="0xFF">0xFF</option>
+        <option value="0x00">0x00</option>
+        <option value="0x7E">0x7E</option>
+      </select>
+    </div>
+    <div style="margin-top: auto;">
+      <button class="btn btn-primary" id="runBtn" onclick="runTransfer()">▶ Jalankan</button>
+      <button class="btn btn-secondary" style="margin-left:8px;" onclick="resetTransfer()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- Phase badges -->
+  <div class="phase-badges">
+    <div class="phase-badge" id="ph0">① Permintaan</div>
+    <div class="phase-badge" id="ph1">② Arbitrasi</div>
+    <div class="phase-badge" id="ph2">③ Pengalamatan</div>
+    <div class="phase-badge" id="ph3">④ Transfer Data</div>
+    <div class="phase-badge" id="ph4">✓ Selesai</div>
+  </div>
+
+  <!-- Bus Diagram -->
+  <div class="bus-diagram">
+    <div style="display:flex; align-items:stretch; gap:20px;">
+
+      <!-- CPU -->
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <div class="comp" id="compCPU">
+          <div class="comp-label">Prosesor</div>
+          <div class="comp-name">CPU</div>
+          <div class="comp-detail" id="cpuDetail">Idle</div>
+        </div>
+      </div>
+
+      <!-- Bus lanes -->
+      <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+        <div class="bus-lane">
+          <div class="bus-lane-label" style="color:var(--orange);">Address Bus</div>
+          <div class="bus-line-wrap">
+            <div class="bus-fill addr" id="addrBus">—</div>
+          </div>
+          <div class="bus-arrow" id="arrAddr">→</div>
+        </div>
+        <div class="bus-lane">
+          <div class="bus-lane-label" style="color:var(--accent);">Data Bus</div>
+          <div class="bus-line-wrap">
+            <div class="bus-fill data" id="dataBus">—</div>
+          </div>
+          <div class="bus-arrow" id="arrData">⇄</div>
+        </div>
+        <div class="bus-lane">
+          <div class="bus-lane-label" style="color:var(--green);">Control Bus</div>
+          <div class="bus-line-wrap">
+            <div class="bus-fill ctrl" id="ctrlBus">—</div>
+          </div>
+          <div class="bus-arrow" id="arrCtrl">→</div>
+        </div>
+      </div>
+
+      <!-- RAM -->
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <div class="comp" id="compRAM" style="min-width:140px;">
+          <div class="comp-label">Memori Utama</div>
+          <div class="comp-name">RAM</div>
+          <div class="comp-detail" id="ramDetail">Pilih alamat ↓</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAM cells + log -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Pilih Alamat Memori (klik sel)</div>
+      <div class="ram-grid" id="ramGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Log Aktivitas Bus</div>
+      <div class="log-box" id="logBox">
+        <div class="log-item info"><span class="t">[SYS]</span><span class="msg">Sistem siap. Pilih operasi dan alamat memori, lalu klik Jalankan.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 2 — SIMULASI ARBITRASI
+═══════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab1">
+  <div class="section-title">Simulasi Arbitrasi Bus</div>
+  <div class="section-sub">// Lihat bagaimana arbiter menentukan siapa yang mendapat akses bus ketika terjadi konflik</div>
+
+  <!-- Method selector -->
+  <div class="ctrl-row" style="margin-bottom:16px;">
+    <div class="ctrl-group">
+      <label>Metode Arbitrasi</label>
+      <select id="methodSelect" onchange="updateMethodInfo()">
+        <option value="daisy">Daisy Chaining</option>
+        <option value="fixed">Centralized — Fixed Priority</option>
+        <option value="roundrobin">Centralized — Round Robin</option>
+      </select>
+    </div>
+    <div style="margin-top:auto; display:flex; gap:8px;">
+      <button class="btn btn-primary" id="arbRunBtn" onclick="runArbitration()">▶ Arbitrasi</button>
+      <button class="btn btn-secondary" onclick="resetArbitration()">↺ Reset</button>
+      <button class="btn btn-green" onclick="selectAllDevices()">☑ Pilih Semua</button>
+    </div>
+  </div>
+
+  <!-- Method info -->
+  <div class="method-info" id="methodInfo"></div>
+
+  <!-- Devices -->
+  <div class="devices-grid" id="devicesGrid">
+    <div class="device-card" data-dev="CPU" data-priority="2">
+      <div class="dev-icon">🖥️</div>
+      <div class="dev-name">CPU</div>
+      <div class="dev-priority">Prioritas: Tinggi (2)</div>
+      <div class="dev-status" id="status-CPU">IDLE</div>
+      <button class="dev-req-btn" id="reqBtn-CPU" onclick="toggleRequest('CPU')">+ Request Bus</button>
+    </div>
+    <div class="device-card" data-dev="GPU" data-priority="1">
+      <div class="dev-icon">🎮</div>
+      <div class="dev-name">GPU</div>
+      <div class="dev-priority">Prioritas: Tertinggi (1) — Daisy pos. 1</div>
+      <div class="dev-status" id="status-GPU">IDLE</div>
+      <button class="dev-req-btn" id="reqBtn-GPU" onclick="toggleRequest('GPU')">+ Request Bus</button>
+    </div>
+    <div class="device-card" data-dev="DMA" data-priority="3">
+      <div class="dev-icon">⚡</div>
+      <div class="dev-name">DMA</div>
+      <div class="dev-priority">Prioritas: Sedang (3) — Daisy pos. 2</div>
+      <div class="dev-status" id="status-DMA">IDLE</div>
+      <button class="dev-req-btn" id="reqBtn-DMA" onclick="toggleRequest('DMA')">+ Request Bus</button>
+    </div>
+    <div class="device-card" data-dev="NIC" data-priority="4">
+      <div class="dev-icon">🌐</div>
+      <div class="dev-name">NIC</div>
+      <div class="dev-priority">Prioritas: Rendah (4) — Daisy pos. 3</div>
+      <div class="dev-status" id="status-NIC">IDLE</div>
+      <button class="dev-req-btn" id="reqBtn-NIC" onclick="toggleRequest('NIC')">+ Request Bus</button>
+    </div>
+  </div>
+
+  <!-- Arbiter visual -->
+  <div class="arbiter-visual">
+    <div class="arbiter-box">
+      <div class="label">CHIPSET</div>
+      <div class="name">ARBITER</div>
+    </div>
+    <div class="queue-section">
+      <div class="queue-label">Antrian Permintaan (BR — Bus Request):</div>
+      <div class="queue-items" id="queueItems">
+        <span style="color:var(--gray); font-family:var(--mono); font-size:12px;">Belum ada permintaan</span>
+      </div>
+    </div>
+    <div style="min-width:160px;">
+      <div class="queue-label">Bus Grant diberikan ke:</div>
+      <div id="grantDisplay" style="font-family:var(--mono); font-size:20px; font-weight:800; color:var(--green); min-height:32px;">
+        —
+      </div>
+    </div>
+  </div>
+
+  <!-- Daisy chain visual -->
+  <div class="card" id="daisyCard" style="margin-bottom:20px;">
+    <div class="card-title">Visualisasi Daisy Chain — Alur Sinyal BG</div>
+    <div class="daisy-chain" id="daisyChain">
+      <div class="daisy-node" id="dc-arbiter">ARBITER</div>
+      <div class="daisy-arrow" id="dca-0">→</div>
+      <div class="daisy-node" id="dc-GPU">GPU (pos.1)</div>
+      <div class="daisy-arrow" id="dca-1">→</div>
+      <div class="daisy-node" id="dc-DMA">DMA (pos.2)</div>
+      <div class="daisy-arrow" id="dca-2">→</div>
+      <div class="daisy-node" id="dc-NIC">NIC (pos.3)</div>
+    </div>
+  </div>
+
+  <!-- Log arbitrasi -->
+  <div class="card">
+    <div class="card-title">Log Arbitrasi</div>
+    <div class="log-box" id="arbLog">
+      <div class="log-item info"><span class="t">[SYS]</span><span class="msg">Pilih perangkat yang akan request bus, lalu klik Arbitrasi.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 3 — KALKULATOR BANDWIDTH
+═══════════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab2">
+  <div class="section-title">Kalkulator Bandwidth Bus</div>
+  <div class="section-sub">// Hitung bandwidth maksimal berdasarkan lebar bus dan kecepatan clock</div>
+
+  <div class="calc-grid">
+    <!-- Inputs -->
+    <div class="card">
+      <div class="card-title">Parameter Bus</div>
+      <div class="input-row">
+        <div>
+          <div class="input-label">Lebar Bus</div>
+          <div class="input-sub">Jumlah bit per siklus</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="range" id="busWidth" min="0" max="3" step="1" value="3" oninput="calcBW()">
+          <div class="input-val" id="busWidthVal">64-bit</div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <div class="input-label">Kecepatan Clock</div>
+          <div class="input-sub">Frekuensi bus (MHz)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="range" id="clockSpeed" min="33" max="800" step="1" value="200" oninput="calcBW()">
+          <div class="input-val" id="clockVal">200 MHz</div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <div class="input-label">PCIe Lanes</div>
+          <div class="input-sub">Jumlah lane paralel</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <select id="pcieSelect" onchange="calcBW()">
+            <option value="1">×1</option>
+            <option value="4">×4</option>
+            <option value="8">×8</option>
+            <option value="16" selected>×16</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <div class="input-label">Generasi PCIe</div>
+          <div class="input-sub">Bandwidth per lane</div>
+        </div>
+        <div>
+          <select id="pcieGen" onchange="calcBW()">
+            <option value="0.25">Gen 1 — 250 MB/s per lane</option>
+            <option value="0.5">Gen 2 — 500 MB/s per lane</option>
+            <option value="1">Gen 3 — 1 GB/s per lane</option>
+            <option value="2" selected>Gen 4 — 2 GB/s per lane</option>
+            <option value="4">Gen 5 — 4 GB/s per lane</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <div class="result-cards" style="margin-bottom:16px;">
+        <div class="result-card">
+          <div class="r-label">Bandwidth Bus Paralel</div>
+          <div class="r-val" id="resBW">—</div>
+          <div class="r-unit">MB/s</div>
+        </div>
+        <div class="result-card">
+          <div class="r-label">Bandwidth PCIe Total</div>
+          <div class="r-val" id="resPcie">—</div>
+          <div class="r-unit">GB/s</div>
+        </div>
+        <div class="result-card">
+          <div class="r-label">PCIe vs Bus Lama</div>
+          <div class="r-val" id="resRatio">—</div>
+          <div class="r-unit">× lebih cepat</div>
+        </div>
+      </div>
+      <div class="card" style="padding:16px;">
+        <div class="card-title">Rumus</div>
+        <div style="font-family:var(--mono); font-size:12px; color:var(--gray); line-height:2;">
+          BW Paralel = (Lebar Bus ÷ 8) × Clock (MHz) <br>
+          BW PCIe    = BW_per_lane × Jumlah_lane × 2 (full-duplex)
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--accent); font-family:var(--mono);" id="formulaResult">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PCIe Comparison Chart -->
+  <div class="card">
+    <div class="card-title">Perbandingan Bandwidth — PCIe ×16 per Generasi (per arah)</div>
+    <div class="bar-chart" id="pcieChart" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let selectedAddr = null;
+let isRunning = false;
+let requests = new Set();
+let rrPointer = 0;
+
+// RAM initial state
+const RAM = {};
+for (let i = 0; i < 16; i++) {
+  RAM['0x' + i.toString(16).toUpperCase().padStart(2,'0')] =
+    '0x' + Math.floor(Math.random()*256).toString(16).toUpperCase().padStart(2,'0');
+}
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  if (idx===2) calcBW();
+  if (idx===1) updateMethodInfo();
+}
+
+// ══════════════════════════════════════════
+// TAB 1 — TRANSFER DATA
+// ══════════════════════════════════════════
+function buildRAMGrid() {
+  const grid = document.getElementById('ramGrid');
+  grid.innerHTML = '';
+  Object.entries(RAM).forEach(([addr, val]) => {
+    const cell = document.createElement('div');
+    cell.className = 'ram-cell';
+    cell.id = 'cell-' + addr;
+    cell.innerHTML = `<span class="ram-addr">${addr}</span><span class="ram-val">${val}</span>`;
+    cell.onclick = () => selectCell(addr);
+    grid.appendChild(cell);
+  });
+}
+buildRAMGrid();
+
+function selectCell(addr) {
+  if (isRunning) return;
+  document.querySelectorAll('.ram-cell').forEach(c => c.classList.remove('selected'));
+  document.getElementById('cell-' + addr).classList.add('selected');
+  selectedAddr = addr;
+  document.getElementById('ramDetail').textContent = addr + ' → ' + RAM[addr];
+}
+
+function addLog(msg, type='info') {
+  const box = document.getElementById('logBox');
+  const t = new Date().toLocaleTimeString('id',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `log-item ${type}`;
+  div.innerHTML = `<span class="t">[${t}]</span><span class="msg">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setPhase(idx) {
+  document.querySelectorAll('.phase-badge').forEach((b,i) => b.classList.toggle('active', i===idx));
+}
+
+function animBus(id, label, dir='fwd') {
+  const el = document.getElementById(id);
+  el.textContent = label;
+  el.classList.remove('animating','reverse-anim');
+  void el.offsetWidth;
+  el.classList.add(dir==='fwd' ? 'animating' : 'reverse-anim');
+  return new Promise(r => setTimeout(r, 900));
+}
+
+async function runTransfer() {
+  if (isRunning) return;
+  if (!selectedAddr) { addLog('Pilih alamat memori terlebih dahulu!','warn'); return; }
+  isRunning = true;
+  document.getElementById('runBtn').disabled = true;
+
+  const op = document.getElementById('opSelect').value;
+  const dataWrite = document.getElementById('dataVal').value;
+  const isWrite = op === 'write';
+
+  document.getElementById('compCPU').classList.add('active-comp');
+  document.getElementById('compRAM').classList.add('active-comp');
+
+  // Phase 1 — Request
+  setPhase(0);
+  addLog(`CPU memulai operasi ${isWrite?'WRITE':'READ'} ke alamat ${selectedAddr}`,'info');
+  await sleep(600);
+
+  // Phase 2 — Arbitration
+  setPhase(1);
+  addLog('Arbiter (Chipset) menerima permintaan — Bus Grant diberikan ke CPU','ok');
+  await sleep(700);
+
+  // Phase 3 — Addressing
+  setPhase(2);
+  document.getElementById('cpuDetail').textContent = isWrite ? 'WRITE ' + selectedAddr : 'READ ' + selectedAddr;
+  await animBus('addrBus', selectedAddr);
+  document.getElementById('arrAddr').classList.add('lit');
+  await animBus('ctrlBus', isWrite ? 'WRITE' : 'READ');
+  document.getElementById('arrCtrl').classList.add('lit');
+  addLog(`Address Bus: ${selectedAddr} | Control Bus: ${isWrite?'WRITE':'READ'}`,'info');
+  await sleep(300);
+
+  // Phase 4 — Transfer
+  setPhase(3);
+  if (isWrite) {
+    await animBus('dataBus', dataWrite);
+    document.getElementById('arrData').classList.add('lit');
+    RAM[selectedAddr] = dataWrite;
+    document.getElementById('cell-' + selectedAddr).querySelector('.ram-val').textContent = dataWrite;
+    document.getElementById('cell-' + selectedAddr).classList.add('active-write');
+    document.getElementById('ramDetail').textContent = selectedAddr + ' → ' + dataWrite;
+    addLog(`Data Bus: ${dataWrite} → RAM[${selectedAddr}] = ${dataWrite}`,'ok');
+  } else {
+    const val = RAM[selectedAddr];
+    await animBus('dataBus', val, 'rev');
+    document.getElementById('arrData').classList.add('lit');
+    document.getElementById('cell-' + selectedAddr).classList.add('active-read');
+    document.getElementById('cpuDetail').textContent = 'Terima: ' + val;
+    addLog(`Data Bus: RAM[${selectedAddr}] = ${val} → CPU`,'ok');
+  }
+
+  // Phase 5 — Done
+  await sleep(500);
+  setPhase(4);
+  addLog(`✓ Operasi ${isWrite?'WRITE':'READ'} selesai — Bus dilepas`,'ok');
+
+  setTimeout(resetTransfer, 1800);
+}
+
+function resetTransfer() {
+  isRunning = false;
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('compCPU').classList.remove('active-comp');
+  document.getElementById('compRAM').classList.remove('active-comp');
+  document.getElementById('cpuDetail').textContent = 'Idle';
+  document.getElementById('ramDetail').textContent = selectedAddr ? selectedAddr + ' → ' + RAM[selectedAddr] : 'Pilih alamat ↓';
+  document.querySelectorAll('.phase-badge').forEach(b => b.classList.remove('active'));
+  ['addrBus','dataBus','ctrlBus'].forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = '—';
+    el.classList.remove('animating','reverse-anim');
+  });
+  ['arrAddr','arrData','arrCtrl'].forEach(id => document.getElementById(id).classList.remove('lit'));
+  document.querySelectorAll('.ram-cell').forEach(c => c.classList.remove('active-read','active-write'));
+}
+
+// ══════════════════════════════════════════
+// TAB 2 — ARBITRASI
+// ══════════════════════════════════════════
+const METHOD_INFO = {
+  daisy: `<strong>Daisy Chaining:</strong> Sinyal Bus Grant (BG) mengalir dari arbiter ke GPU → DMA → NIC secara seri. Perangkat yang request <em>menangkap</em> BG dan tidak meneruskannya. GPU (posisi pertama) selalu menang jika request — perangkat di ujung rantai bisa <strong style="color:var(--red)">starvation</strong>.`,
+  fixed: `<strong>Centralized — Fixed Priority:</strong> Arbiter terpusat melihat semua BR sekaligus dan memberikan BG ke perangkat dengan prioritas tertinggi. GPU (1) > CPU (2) > DMA (3) > NIC (4). Cepat dan deterministik, namun NIC bisa starvation jika GPU/CPU terus request.`,
+  roundrobin: `<strong>Centralized — Round Robin:</strong> Arbiter memberi giliran secara berputar — adil, semua perangkat dapat giliran. Setelah satu perangkat selesai, giliran berikutnya ke perangkat yang ada di antrian secara urutan melingkar. Tidak ada starvation.`,
+};
+
+function updateMethodInfo() {
+  const m = document.getElementById('methodSelect').value;
+  document.getElementById('methodInfo').innerHTML = METHOD_INFO[m];
+  document.getElementById('daisyCard').style.display = m === 'daisy' ? 'block' : 'none';
+}
+updateMethodInfo();
+
+function toggleRequest(dev) {
+  if (requests.has(dev)) {
+    requests.delete(dev);
+    document.getElementById('reqBtn-'+dev).classList.remove('active-req');
+    document.getElementById('reqBtn-'+dev).textContent = '+ Request Bus';
+    setDevStatus(dev, 'IDLE', '');
+  } else {
+    requests.add(dev);
+    document.getElementById('reqBtn-'+dev).classList.add('active-req');
+    document.getElementById('reqBtn-'+dev).textContent = '✓ Request Aktif';
+    setDevStatus(dev, 'REQUEST', 'req');
+    document.querySelector(`.device-card[data-dev="${dev}"]`).classList.add('requesting');
+  }
+  updateQueue();
+}
+
+function selectAllDevices() {
+  ['CPU','GPU','DMA','NIC'].forEach(dev => {
+    if (!requests.has(dev)) toggleRequest(dev);
+  });
+}
+
+function setDevStatus(dev, text, cls) {
+  const el = document.getElementById('status-'+dev);
+  el.textContent = text;
+  el.className = 'dev-status ' + cls;
+  const card = document.querySelector(`.device-card[data-dev="${dev}"]`);
+  card.classList.remove('requesting','granted','denied','waiting');
+  if (cls==='win') card.classList.add('granted');
+  if (cls==='wait') card.classList.add('waiting');
+}
+
+function updateQueue() {
+  const qi = document.getElementById('queueItems');
+  if (requests.size === 0) {
+    qi.innerHTML = '<span style="color:var(--gray); font-family:var(--mono); font-size:12px;">Belum ada permintaan</span>';
+    return;
+  }
+  qi.innerHTML = [...requests].map(dev => {
+    const cls = dev.toLowerCase();
+    return `<div class="queue-item ${cls}">${dev} BR↑</div>`;
+  }).join('');
+}
+
+function addArbLog(msg, type='info') {
+  const box = document.getElementById('arbLog');
+  const t = new Date().toLocaleTimeString('id',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `log-item ${type}`;
+  div.innerHTML = `<span class="t">[${t}]</span><span class="msg">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function runArbitration() {
+  if (requests.size === 0) { addArbLog('Tidak ada perangkat yang request bus!','warn'); return; }
+  document.getElementById('arbRunBtn').disabled = true;
+  document.querySelectorAll('.dev-req-btn').forEach(b => b.disabled = true);
+
+  const method = document.getElementById('methodSelect').value;
+  const reqArr = [...requests];
+  let winner = null;
+
+  addArbLog(`Arbitrasi dimulai — metode: ${method.toUpperCase()} — ${reqArr.length} perangkat request`,'info');
+  await sleep(500);
+
+  if (method === 'daisy') {
+    const daisyOrder = ['GPU','DMA','NIC'];
+    const inDaisy = daisyOrder.filter(d => reqArr.includes(d));
+    const nonDaisy = reqArr.filter(d => !daisyOrder.includes(d));
+    const orderedReq = [...inDaisy, ...nonDaisy];
+
+    addArbLog('Sinyal BG mengalir dari Arbiter → GPU → DMA → NIC...','info');
+    await sleep(400);
+
+    // Animate daisy chain
+    const nodes = ['GPU','DMA','NIC'];
+    for (let i = 0; i < nodes.length; i++) {
+      const dev = nodes[i];
+      const dcNode = document.getElementById('dc-' + dev);
+      const dcArrow = document.getElementById('dca-' + i);
+      dcArrow && dcArrow.classList.add('active');
+      await sleep(300);
+      if (reqArr.includes(dev)) {
+        dcNode.classList.add('stop');
+        addArbLog(`${dev} menangkap BG — sinyal tidak diteruskan ke selanjutnya`,'warn');
+        winner = dev;
+        break;
+      } else {
+        dcNode.classList.add('pass');
+        addArbLog(`${dev} tidak request — BG diteruskan`,'info');
+      }
+      await sleep(300);
+    }
+    if (!winner) winner = orderedReq[0];
+
+  } else if (method === 'fixed') {
+    const priorities = { GPU:1, CPU:2, DMA:3, NIC:4 };
+    addArbLog('Arbiter cek prioritas semua BR yang masuk...','info');
+    await sleep(500);
+    winner = reqArr.sort((a,b) => priorities[a] - priorities[b])[0];
+    addArbLog(`Prioritas tertinggi: ${winner} (${priorities[winner]}) — BG dikirim ke ${winner}`,'ok');
+
+  } else { // round robin
+    addArbLog(`Round Robin — pointer saat ini: posisi ${rrPointer}`,'info');
+    await sleep(400);
+    const devOrder = ['CPU','GPU','DMA','NIC'];
+    for (let i = 0; i < devOrder.length; i++) {
+      const dev = devOrder[(rrPointer + i) % devOrder.length];
+      if (reqArr.includes(dev)) {
+        winner = dev;
+        rrPointer = (devOrder.indexOf(dev) + 1) % devOrder.length;
+        break;
+      }
+    }
+    addArbLog(`Giliran jatuh ke: ${winner} — pointer bergeser ke posisi ${rrPointer}`,'ok');
+  }
+
+  await sleep(300);
+
+  // Announce winner
+  document.getElementById('grantDisplay').textContent = winner + ' ✓';
+  document.querySelector(`.device-card[data-dev="${winner}"]`).classList.remove('requesting');
+  document.querySelector(`.device-card[data-dev="${winner}"]`).classList.add('granted');
+  setDevStatus(winner, 'BUS GRANTED ✓', 'win');
+  addArbLog(`✓ Bus Grant diberikan ke ${winner} — perangkat lain menunggu`,'ok');
+
+  // Others wait/denied
+  reqArr.filter(d => d !== winner).forEach(dev => {
+    const card = document.querySelector(`.device-card[data-dev="${dev}"]`);
+    card.classList.remove('requesting');
+    card.classList.add('waiting');
+    setDevStatus(dev, 'WAITING...', 'wait');
+  });
+
+  // Show starvation warning for daisy
+  if (method === 'daisy' && reqArr.includes('NIC') && (reqArr.includes('GPU') || reqArr.includes('DMA'))) {
+    await sleep(400);
+    addArbLog('⚠️ NIC tidak dapat giliran karena GPU/DMA lebih dekat ke arbiter — risiko STARVATION!','warn');
+  }
+
+  await sleep(2000);
+
+  // Reset
+  requests.clear();
+  updateQueue();
+  ['CPU','GPU','DMA','NIC'].forEach(dev => {
+    setDevStatus(dev,'IDLE','');
+    document.getElementById('reqBtn-'+dev).classList.remove('active-req');
+    document.getElementById('reqBtn-'+dev).textContent = '+ Request Bus';
+  });
+  document.getElementById('grantDisplay').textContent = '—';
+  document.querySelectorAll('.daisy-node').forEach(n => n.classList.remove('pass','stop'));
+  document.querySelectorAll('.daisy-arrow').forEach(a => a.classList.remove('active'));
+  document.getElementById('arbRunBtn').disabled = false;
+  document.querySelectorAll('.dev-req-btn').forEach(b => b.disabled = false);
+}
+
+function resetArbitration() {
+  requests.clear();
+  updateQueue();
+  ['CPU','GPU','DMA','NIC'].forEach(dev => {
+    setDevStatus(dev,'IDLE','');
+    document.getElementById('reqBtn-'+dev).classList.remove('active-req');
+    document.getElementById('reqBtn-'+dev).textContent = '+ Request Bus';
+    document.querySelector(`.device-card[data-dev="${dev}"]`).classList.remove('requesting','granted','denied','waiting');
+  });
+  document.getElementById('grantDisplay').textContent = '—';
+  document.querySelectorAll('.daisy-node').forEach(n => n.classList.remove('pass','stop'));
+  document.querySelectorAll('.daisy-arrow').forEach(a => a.classList.remove('active'));
+  document.getElementById('arbRunBtn').disabled = false;
+  document.querySelectorAll('.dev-req-btn').forEach(b => b.disabled = false);
+}
+
+// ══════════════════════════════════════════
+// TAB 3 — BANDWIDTH CALCULATOR
+// ══════════════════════════════════════════
+const BUS_WIDTHS = [8, 16, 32, 64];
+const PCIE_DATA = [
+  { label: 'PCIe 1.0 ×16', bw: 4,  color: '#4A5568' },
+  { label: 'PCIe 2.0 ×16', bw: 8,  color: '#5F738C' },
+  { label: 'PCIe 3.0 ×16', bw: 16, color: '#2E74B5' },
+  { label: 'PCIe 4.0 ×16', bw: 32, color: '#5FCBEF' },
+  { label: 'PCIe 5.0 ×16', bw: 64, color: '#42D0A2' },
+];
+
+function calcBW() {
+  const widthIdx = parseInt(document.getElementById('busWidth').value);
+  const width = BUS_WIDTHS[widthIdx];
+  document.getElementById('busWidthVal').textContent = width + '-bit';
+
+  const clock = parseInt(document.getElementById('clockSpeed').value);
+  document.getElementById('clockVal').textContent = clock + ' MHz';
+
+  const lanes = parseInt(document.getElementById('pcieSelect').value);
+  const genBW = parseFloat(document.getElementById('pcieGen').value);
+
+  // Parallel bus BW
+  const bwMBs = (width / 8) * clock;
+  document.getElementById('resBW').textContent = bwMBs >= 1000 ? (bwMBs/1000).toFixed(1) + 'K' : bwMBs.toFixed(0);
+
+  // PCIe BW
+  const pcieBW = genBW * lanes * 2; // full-duplex
+  document.getElementById('resPcie').textContent = pcieBW.toFixed(1);
+
+  // Ratio
+  const ratio = (pcieBW * 1024) / bwMBs;
+  document.getElementById('resRatio').textContent = ratio >= 100 ? ratio.toFixed(0) : ratio.toFixed(1);
+
+  // Formula
+  document.getElementById('formulaResult').textContent =
+    `BW Paralel = (${width} ÷ 8) × ${clock} = ${bwMBs.toFixed(0)} MB/s  |  BW PCIe = ${genBW} × ${lanes} × 2 = ${pcieBW.toFixed(1)} GB/s`;
+
+  // PCIe chart
+  buildPcieChart(lanes === 16 ? genBW * lanes : -1); // grafik per arah
+}
+
+function buildPcieChart(currentBW) {
+  const chart = document.getElementById('pcieChart');
+  const max = 64;
+  chart.innerHTML = '';
+  PCIE_DATA.forEach(item => {
+    const pct = (item.bw / max) * 100;
+    const isHighlight = Math.abs(item.bw - currentBW) < 0.1;
+    const row = document.createElement('div');
+    row.className = 'bar-row' + (isHighlight ? ' highlight-row' : '');
+    row.innerHTML = `
+      <div class="bar-name">${item.label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%; background:${item.color}${isHighlight?'':'99'};">
+          ${item.bw >= 4 ? item.bw + ' GB/s' : ''}
+        </div>
+      </div>
+      <div class="bar-bw">${item.bw} GB/s</div>
+    `;
+    chart.appendChild(row);
+  });
+}
+
+calcBW();
+
+// ══════════════════════════════════════════
+// UTIL
+// ══════════════════════════════════════════
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

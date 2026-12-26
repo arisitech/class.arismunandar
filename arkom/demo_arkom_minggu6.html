@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Polling vs Interrupt vs DMA | Arkom Modul 6</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#4A4E6B;--dark:#1A1A2E;--white:#fff;--a1:#5FCBEF;--a2:#2E83C3;--a3:#42D0A2;
+  --gray:#AAB4D4;--lgray:#EEF1FA;--muted:#565C7A;
+  --work:#42D0A2;--poll:#E85C8C;--xfer:#2E83C3;--ctx:#E8A838;--cmd:#5FCBEF;--dma:#7A5BD0;--dev:#AAB4D4;
+}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--dark);min-height:100vh}
+button,select{font-family:inherit}
+.header{background:var(--dark);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--a1)}
+.header h1{color:#fff;font-size:18px}
+.header p{color:var(--gray);font-size:12px;margin-top:3px}
+.badge{background:var(--a1);color:var(--dark);font-size:12px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.nav{display:flex;gap:4px;padding:14px 20px 0}
+.nav button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px 8px 0 0;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer}
+.nav button:hover{background:rgba(255,255,255,.22)}
+.nav button.active{background:#fff;color:var(--dark)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.main{background:#fff;margin:0 20px 20px;border-radius:0 12px 12px 12px;padding:18px 22px 22px}
+.tab{display:none}.tab.active{display:block}
+
+.controls{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.controls label{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+select{padding:8px 10px;border:2px solid #c5cbe0;border-radius:6px;font-size:13px;background:#fff;color:var(--dark)}
+.btn{background:var(--dark);color:#fff;border:0;padding:10px 18px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer}
+.btn:hover{background:#34345a}
+.btn.go{background:var(--a3);color:var(--dark);min-width:104px}
+.btn.go:hover{background:#32b88e}
+.btn.line{background:#fff;color:var(--dark);box-shadow:inset 0 0 0 2px #c5cbe0}
+.btn.line:hover{background:var(--lgray)}
+.btn:disabled{background:#dfe2ec;color:#7c819a;cursor:default;box-shadow:none}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;margin-bottom:12px;color:#33384f}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:13px;height:13px;border-radius:3px;display:block}
+
+.lane{border:1px solid #d6dbeb;border-radius:10px;padding:11px 14px;margin-bottom:10px}
+.lane-top{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+.lane-top h2{font-size:16px;width:96px}
+.now{font-size:13px;flex:1;min-width:240px;display:flex;align-items:center;gap:8px}
+.now i{width:12px;height:12px;border-radius:50%;flex:none}
+.stat{font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat b{color:var(--dark);font-size:15px}
+.strip{display:grid;grid-template-columns:74px 1fr;gap:4px 8px;align-items:center;font-size:12px;color:var(--muted)}
+canvas{width:100%;display:block;border-radius:4px;background:var(--lgray)}
+canvas.c-cpu{height:26px}canvas.c-dev{height:13px}
+
+.result{background:var(--dark);color:#fff;border-radius:10px;padding:14px 18px;margin-top:12px}
+.result h3{font-size:15px;color:var(--a1);margin-bottom:9px}
+.bar-row{display:grid;grid-template-columns:78px 1fr 190px;gap:10px;align-items:center;font-size:13px;margin-bottom:7px;font-variant-numeric:tabular-nums}
+.bar{height:16px;background:#34345a;border-radius:4px;overflow:hidden}
+.bar div{height:100%;background:var(--work);width:0}
+.concl{font-size:14px;line-height:1.55;margin-top:10px;min-height:44px}
+.note{font-size:12px;line-height:1.55;color:var(--muted);margin-top:12px}
+
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pick button{border:2px solid #c5cbe0;background:#fff;color:var(--dark);border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.pick button.active{background:var(--dark);border-color:var(--dark);color:#fff}
+.flow{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);gap:20px;align-items:start}
+.flow svg{width:100%;height:auto;background:var(--lgray);border-radius:10px;display:block}
+.stepno{font-size:13px;color:var(--muted);font-weight:700}
+.flow h2{font-size:20px;margin:5px 0 9px;line-height:1.25}
+.flow p{font-size:15px;line-height:1.55}
+.stepbox{min-height:176px}
+.analogi{background:#EEF9FD;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:14px;line-height:1.5}
+.stepbtn{display:flex;gap:10px;margin-top:14px}
+footer{text-align:center;color:#dfe3f2;font-size:12px;padding:0 20px 18px}
+@media(max-width:820px){
+  .flow{grid-template-columns:1fr}.main{margin:0 8px 14px;padding:14px;border-radius:0 8px 8px 8px}.nav{padding:12px 8px 0}
+  .nav button{padding:10px 12px;font-size:13px}.bar-row{grid-template-columns:70px 1fr}.bar-row span:last-child{grid-column:1/-1}
+  .strip{grid-template-columns:62px 1fr}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Polling vs Interrupt vs DMA</h1><p>Arsitektur dan Organisasi Komputer · Modul 6: Sistem Input dan Output · STTI NIIT Jakarta (I·TeCH)</p></div>
+  <span class="badge">Modul 6</span>
+</div>
+<div class="nav" role="tablist">
+  <button class="active" role="tab" aria-selected="true" data-tab="banding">Bandingkan</button>
+  <button role="tab" aria-selected="false" data-tab="alur">Alur per Teknik</button>
+</div>
+<div class="main">
+
+<section class="tab active" id="tab-banding">
+  <div class="controls">
+    <label>Jumlah data <select id="n"><option value="4">4 word</option><option value="8" selected>8 word</option><option value="16">16 word</option></select></label>
+    <label>Perangkat <select id="lat"><option value="1">Sangat cepat (1 siklus/word)</option><option value="4">Menengah (4 siklus/word)</option><option value="10" selected>Lambat (10 siklus/word)</option></select></label>
+    <label>Animasi <select id="spd"><option value="4">Pelan</option><option value="12" selected>Sedang</option><option value="40">Cepat</option></select></label>
+    <button class="btn go" id="play">Mulai</button>
+    <button class="btn line" id="step">Maju 1 siklus</button>
+    <button class="btn line" id="end">Langsung ke hasil</button>
+    <button class="btn line" id="reset">Ulang</button>
+    <span class="stat">Siklus <b id="clk">0</b></span>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--work)"></i>Kerja lain (berguna)</span>
+    <span><i style="background:var(--poll)"></i>Cek status, menunggu</span>
+    <span><i style="background:var(--cmd)"></i>Perintah / setup</span>
+    <span><i style="background:var(--ctx)"></i>Simpan / pulihkan konteks</span>
+    <span><i style="background:var(--xfer)"></i>CPU memindahkan data / ISR</span>
+    <span><i style="background:var(--dma)"></i>DMA memindahkan data</span>
+    <span><i style="background:var(--dev)"></i>Perangkat menyiapkan data</span>
+  </div>
+  <div id="lanes"></div>
+  <div class="result">
+    <h3>Waktu CPU yang bebas untuk kerja lain</h3>
+    <div id="bars"></div>
+    <p class="concl" id="concl" aria-live="polite"></p>
+  </div>
+  <p class="note"><b>Model yang disederhanakan.</b> Satu siklus di sini adalah satuan waktu ilustrasi, bukan clock CPU sebenarnya. CPU memindahkan 1 word dalam 2 siklus (baca dari perangkat, lalu tulis ke memori), sedangkan DMA 1 siklus. Simpan dan pulihkan konteks masing-masing 1 siklus. Pada komputer nyata, CPU bisa tertunda sebentar saat DMA memakai bus (<i>cycle stealing</i>), dan hal itu tidak dihitung di sini.</p>
+</section>
+
+<section class="tab" id="tab-alur">
+  <div class="pick" id="pick"></div>
+  <div class="flow">
+    <svg viewBox="0 0 720 330" role="img" aria-label="Diagram CPU, memori, DMA controller, dan perangkat I/O yang terhubung lewat bus" font-family="Arial">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <g stroke="#8a91b0" stroke-width="4"><path d="M125 130V165M595 130V165M595 185V215" /><path id="wire-dma" d="M125 185V215"/></g>
+      <rect x="40" y="163" width="640" height="24" rx="5" fill="#C9CFE4"/><text x="632" y="180" font-size="13" font-weight="700" fill="#33384f">BUS</text>
+      <g id="nodes"></g><g id="fx"></g>
+    </svg>
+    <div>
+      <div class="stepbox"><div class="stepno" id="sno"></div><h2 id="sttl"></h2><p id="stxt"></p></div>
+      <div class="stepbtn"><button class="btn line" id="prev">Sebelumnya</button><button class="btn" id="next">Berikutnya</button></div>
+      <div class="analogi" id="ana"></div>
+    </div>
+  </div>
+</section>
+</div>
+<footer>Arismunandar, M.T.I. · Arsitektur dan Organisasi Komputer · STTI NIIT Jakarta</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+const COL={};['work','poll','xfer','ctx','cmd','dma','dev'].forEach(k=>COL[k]=css(k));
+
+/* ===== SIMULASI: tiap teknik menghasilkan urutan kejadian per siklus ===== */
+function simulate(kind,N,L){
+  const ev=[];let w=0;
+  const add=(cpu,dev,msg)=>ev.push({cpu,dev,msg,w});
+  if(kind==='polling'){
+    add('cmd','','CPU memberi perintah baca ke perangkat');
+    for(let i=1;i<=N;i++){
+      for(let k=0;k<L;k++)add('poll','dev','CPU bertanya: "Sudah siap?" Belum.');
+      add('xfer','',`CPU membaca word ke-${i} dari perangkat`);
+      w=i;add('xfer','',`CPU menulis word ke-${i} ke memori`);
+    }
+  }else if(kind==='interrupt'){
+    add('cmd','','CPU memberi perintah baca ke perangkat');
+    for(let i=1;i<=N;i++){
+      for(let k=0;k<L;k++){
+        if(i>1&&k===0)add('ctx','dev','CPU memulihkan konteks, kembali ke tugas semula');
+        else add('work','dev','CPU mengerjakan tugas lain');
+      }
+      add('ctx','',`IRQ! CPU menyimpan konteks (word ke-${i} siap)`);
+      add('xfer','',`ISR: CPU membaca word ke-${i} dari perangkat`);
+      w=i;add('xfer','',`ISR: CPU menulis word ke-${i} ke memori`);
+    }
+    add('ctx','','CPU memulihkan konteks, kembali ke tugas semula');
+  }else{
+    add('cmd','','CPU mengisi DMA: alamat memori dan arah transfer');
+    add('cmd','','CPU mengisi DMA: jumlah data, lalu memulai transfer');
+    for(let i=1;i<=N;i++){
+      for(let k=0;k<L;k++)add('work','dev','CPU mengerjakan tugas lain, DMA mengurus transfer');
+      w=i;add('work','dma',`DMA memindahkan word ke-${i} langsung ke memori`);
+    }
+    add('ctx','','IRQ sekali saja: CPU menyimpan konteks');
+    add('xfer','','ISR: CPU memeriksa bahwa transfer selesai');
+    add('ctx','','CPU memulihkan konteks, kembali ke tugas semula');
+  }
+  return ev;
+}
+const KINDS=[['polling','Polling'],['interrupt','Interrupt'],['dma','DMA']];
+let sim={},T=0,t=0,timer=null,N=8;
+
+$('lanes').innerHTML=KINDS.map(([k,nm])=>`
+<div class="lane"><div class="lane-top"><h2>${nm}</h2>
+<div class="now"><i id="dot-${k}"></i><span id="msg-${k}"></span></div>
+<span class="stat">Data <b id="w-${k}"></b></span><span class="stat">Sibuk I/O <b id="io-${k}"></b> siklus</span></div>
+<div class="strip"><span>CPU</span><canvas class="c-cpu" id="cpu-${k}"></canvas><span>${k==='dma'?'DMA / I/O':'Perangkat'}</span><canvas class="c-dev" id="dev-${k}"></canvas></div></div>`).join('');
+$('bars').innerHTML=KINDS.map(([k,nm])=>`<div class="bar-row"><span>${nm}</span><div class="bar"><div id="bar-${k}"></div></div><span id="bt-${k}"></span></div>`).join('');
+
+function build(){
+  stop();t=0;N=+$('n').value;const L=+$('lat').value;
+  KINDS.forEach(([k])=>sim[k]=simulate(k,N,L));
+  T=Math.max(...KINDS.map(([k])=>sim[k].length));
+  render();
+}
+const at=(k,i)=>sim[k][i]||{cpu:'work',dev:'',msg:'I/O selesai, CPU mengerjakan tugas lain',w:N};
+function count(k,upto){let io=0;for(let i=0;i<upto;i++)if(at(k,i).cpu!=='work')io++;return io}
+function draw(cv,key,k){
+  const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  cv.width=W*r;cv.height=H*r;const g=cv.getContext('2d');g.scale(r,r);
+  const cw=W/T,gap=cw>5?1:0;
+  for(let i=0;i<t;i++){const s=at(k,i)[key];if(!s)continue;g.fillStyle=COL[s];g.fillRect(i*cw,0,gap?cw-gap:cw+.4,H)}
+  const d=sim[k].length;
+  if(key==='cpu'&&t>=d&&d<T){g.fillStyle='#1A1A2E';g.fillRect(d*cw-1,0,2,H)}
+}
+function render(){
+  $('clk').textContent=t+' / '+T;
+  KINDS.forEach(([k])=>{
+    const e=t?at(k,t-1):null,io=count(k,t);
+    $('dot-'+k).style.background=e?COL[e.cpu]:'#c5cbe0';
+    $('msg-'+k).textContent=e?e.msg:'Siap dimulai';
+    $('w-'+k).textContent=(e?e.w:0)+'/'+N;
+    $('io-'+k).textContent=io;
+    draw($('cpu-'+k),'cpu',k);draw($('dev-'+k),'dev',k);
+    const p=t?Math.round((t-io)/t*100):0;
+    $('bar-'+k).style.width=p+'%';
+    $('bt-'+k).textContent=t?`${p}% bebas`+(t>=sim[k].length?` · I/O selesai di ${sim[k].length}`:''):'–';
+  });
+  $('concl').innerHTML=t>=T?conclude():t?'Simulasi berjalan. Perhatikan warna pada baris CPU.':'Tebak dulu: teknik mana yang membuat CPU paling sibuk? Lalu tekan <b>Mulai</b>.';
+  $('step').disabled=$('end').disabled=t>=T;
+  $('play').textContent=timer?'Jeda':t>=T?'Putar lagi':t?'Lanjut':'Mulai';
+}
+function conclude(){
+  const io=Object.fromEntries(KINDS.map(([k])=>[k,count(k,T)]));
+  let s=`Untuk ${N} word, CPU sibuk mengurus I/O selama <b>${io.polling}</b> siklus (Polling), <b>${io.interrupt}</b> siklus (Interrupt), dan <b>${io.dma}</b> siklus (DMA). `;
+  if(io.interrupt>io.polling)s+='Perhatikan: karena perangkatnya sangat cepat, Interrupt justru lebih membebani CPU daripada Polling. Biaya simpan dan pulihkan konteks lebih besar daripada waktu menunggunya. ';
+  else s+='Polling menghabiskan waktu untuk bertanya. Interrupt menghapus waktu tunggu itu, tetapi CPU tetap memindahkan setiap word sendiri. ';
+  s+=N<=4?'DMA paling ringan bagi CPU, tetapi untuk data sekecil ini selisih waktu selesainya kecil atau tidak ada karena DMA juga perlu setup.':'Pada DMA, beban CPU tidak bertambah walaupun datanya lebih banyak. Coba ubah jumlah data untuk membuktikannya.';
+  return s;
+}
+function tick(){t=Math.min(T,t+1);if(t>=T)stop();render()}
+function stop(){clearInterval(timer);timer=null}
+function start(){timer=setInterval(tick,1000/+$('spd').value)}
+$('play').onclick=()=>{if(timer)stop();else{if(t>=T)t=0;start()}render()};
+$('step').onclick=()=>{stop();tick()};
+$('end').onclick=()=>{stop();t=T;render()};
+$('reset').onclick=build;$('n').onchange=build;$('lat').onchange=build;
+$('spd').onchange=()=>{if(timer){stop();start()}};
+addEventListener('resize',render);
+
+/* ===== ALUR PER TEKNIK ===== */
+const P={
+  cpuDev:'M125 134V175H595V211',devCpu:'M595 211V175H125V134',cpuMem:'M125 134V175H595V134',memCpu:'M595 134V175H125V134',
+  devMem:'M595 211V134',cpuDma:'M125 134V211',irqDev:'M508 262H360V85H214',irqDma:'M212 262H360V85H214'
+};
+const FLOW={
+  polling:{nm:'Polling',ana:'<b>Analogi:</b> menunggu taksi sambil terus melongok ke jendela. Selama menunggu, Anda tidak bisa mengerjakan hal lain.',s:[
+    ['CPU memberi perintah','CPU meminta perangkat I/O menyiapkan data.','cpuDev','cmd','Beri perintah','Menerima perintah'],
+    ['CPU bertanya: sudah siap?','CPU membaca status perangkat. Jawabannya belum, karena perangkat masih menyiapkan data.','cpuDev','poll','Cek status','Belum siap'],
+    ['CPU bertanya lagi, dan lagi','CPU terjebak dalam loop pengecekan (busy waiting). Program lain harus menunggu.','cpuDev','poll','Cek status (loop)','Belum siap'],
+    ['Siap: CPU membaca data','Status berubah menjadi siap. CPU mengambil 1 word dari perangkat ke register.','devCpu','xfer','Baca data','Data siap'],
+    ['CPU menulis ke memori','CPU memindahkan word itu dari register ke memori. Untuk word berikutnya, loop pengecekan dimulai lagi.','cpuMem','xfer','Tulis data','Menyiapkan lagi']]},
+  interrupt:{nm:'Interrupt',ana:'<b>Analogi:</b> notifikasi di HP. Anda bekerja seperti biasa, dan baru berhenti sebentar ketika HP bergetar.',s:[
+    ['CPU memberi perintah','CPU meminta perangkat menyiapkan data, lalu tidak menunggu.','cpuDev','cmd','Beri perintah','Menerima perintah'],
+    ['CPU mengerjakan tugas lain','Perangkat menyiapkan data sendiri. CPU bebas menjalankan program lain.','','work','Kerja lain','Menyiapkan data'],
+    ['Perangkat mengirim IRQ','Data siap. Perangkat mengirim Interrupt Request (IRQ) ke CPU.','irqDev','ctx','Terima IRQ','Data siap'],
+    ['CPU menyimpan konteks','Isi register dan program counter disimpan ke stack di memori, supaya tugas tadi bisa dilanjutkan nanti.','cpuMem','ctx','Simpan konteks','Menunggu dibaca'],
+    ['ISR membaca data','CPU menjalankan Interrupt Service Routine (ISR) dan mengambil 1 word dari perangkat.','devCpu','xfer','Jalankan ISR','Mengirim data'],
+    ['ISR menulis ke memori','CPU masih memindahkan datanya sendiri, word demi word.','cpuMem','xfer','Jalankan ISR','Menyiapkan lagi'],
+    ['CPU memulihkan konteks','CPU kembali ke tugas semula. Pada model ini, interrupt terjadi lagi untuk setiap word.','memCpu','ctx','Pulihkan konteks','Menyiapkan data']]},
+  dma:{nm:'DMA',ana:'<b>Analogi:</b> kurir pengiriman. Anda memberi alamat dan jumlah barang, lalu lanjut bekerja. Kurir menelepon saat semuanya sampai.',s:[
+    ['CPU mengisi DMA controller','CPU menulis alamat memori, jumlah data, dan arah transfer ke register DMA controller.','cpuDma','cmd','Setup DMA','Siap','Menerima setup'],
+    ['CPU mengerjakan tugas lain','DMA controller mengambil alih urusan dengan perangkat. CPU bebas.','','work','Kerja lain','Menyiapkan data','Mengatur transfer'],
+    ['Data langsung ke memori','DMA controller mengendalikan bus, sehingga data berpindah dari perangkat ke memori tanpa lewat CPU.','devMem','dma','Kerja lain','Mengirim data','Mengendalikan bus'],
+    ['Diulang sampai habis','DMA menaikkan alamat dan mengurangi hitungan sampai 0. CPU hanya bisa tertunda sebentar saat bus dipakai (cycle stealing).','devMem','dma','Kerja lain','Mengirim data','Hitungan berkurang'],
+    ['DMA mengirim satu IRQ','Setelah seluruh blok selesai, DMA controller mengirim satu interrupt, bukan satu untuk setiap word.','irqDma','ctx','Terima IRQ','Selesai','Transfer selesai'],
+    ['CPU menutup transfer','ISR singkat memeriksa hasilnya, lalu CPU kembali ke tugas semula. Data sudah ada di memori.','','xfer','ISR singkat','Selesai','Selesai']]}
+};
+let fk='polling',fi=0;
+$('pick').innerHTML=Object.entries(FLOW).map(([k,f])=>`<button data-k="${k}">${f.nm}</button>`).join('');
+const node=(x,y,h,ttl,sub,col,op=1)=>`<g opacity="${op}"><rect x="${x}" y="${y}" width="170" height="${h}" rx="9" fill="#1A1A2E" stroke="${col||'#1A1A2E'}" stroke-width="5"/><text x="${x+85}" y="${y+h/2-6}" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${ttl}</text><text x="${x+85}" y="${y+h/2+18}" text-anchor="middle" fill="#DCE2F5" font-size="14">${sub}</text></g>`;
+function flow(){
+  const f=FLOW[fk],[ttl,txt,path,st,cpu,dev,dma]=f.s[fi],c=COL[st],isD=fk==='dma';
+  const cpuCol=(st==='dma')?COL.work:c;
+  $('nodes').innerHTML=node(40,40,90,'CPU',cpu,cpuCol)+node(510,40,90,'Memori',/Mem|mem/.test(path)?'Dipakai':'',/Mem|mem/.test(path)?c:'')
+    +node(510,215,90,'Perangkat I/O',dev,/Dev|dev/.test(path)?c:'')+(isD?node(40,215,90,'DMA Controller',dma,/Dma/.test(path)||st==='dma'?c:''):'');
+  $("wire-dma").style.display=isD?'':'none';
+  const irq=/irq/.test(path);
+  $('fx').innerHTML=path?`<path d="${P[path]}" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round" ${irq?'stroke-dasharray="11 7"':''} marker-end="url(#ar)"/><circle r="9" fill="${c}" stroke="#1A1A2E" stroke-width="3"><animateMotion dur="1.6s" repeatCount="indefinite" path="${P[path]}"/></circle>${irq?'<text x="374" y="125" font-size="17" font-weight="700" fill="#1A1A2E">IRQ</text>':''}`:'';
+  $('sno').textContent=`Langkah ${fi+1} dari ${f.s.length}`;$('sttl').textContent=ttl;$('stxt').textContent=txt;$('ana').innerHTML=f.ana;
+  $('prev').disabled=fi===0;$('next').disabled=fi===f.s.length-1;
+  document.querySelectorAll('#pick button').forEach(b=>b.classList.toggle('active',b.dataset.k===fk));
+}
+$('pick').onclick=e=>{const k=e.target.dataset.k;if(k){fk=k;fi=0;flow()}};
+$('prev').onclick=()=>{if(fi>0){fi--;flow()}};
+$('next').onclick=()=>{if(fi<FLOW[fk].s.length-1){fi++;flow()}};
+
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav button').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on)});
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+b.dataset.tab));
+  if(b.dataset.tab==='banding')render();else{stop();render()}
+});
+build();flow();
+</script>
+</body>
+</html>
