@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Cari Alamat a[i] | Arkom Modul 10</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#4A4E6B;--dark:#1A1A2E;--a1:#5FCBEF;--a3:#42D0A2;--gray:#AAB4D4;--lgray:#EEF1FA;--muted:#565C7A;
+--b:#2E74B5;--i:#0F7A5C;--s:#A8620A;--d:#B0306A}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--dark);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.header{background:var(--dark);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--a1)}
+.header h1{color:#fff;font-size:18px}.header p{color:var(--gray);font-size:12px;margin-top:3px}
+.badge{background:var(--a1);font-size:12px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.main{background:#fff;margin:16px 20px;border-radius:12px;padding:16px 20px 20px}
+.mission{background:var(--dark);color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.mission b{color:var(--a1);font-size:13px;display:block;margin-bottom:3px}
+.mission p{font-size:16px;line-height:1.4}
+.mission code{color:#FFD98A;font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,1.25fr);gap:24px;align-items:start}
+code,.mono{font-family:Consolas,'Courier New',monospace}
+.ins{font-size:19px;font-weight:700;background:var(--lgray);border-radius:8px;padding:11px 14px;margin-bottom:10px}
+.eq{font-size:21px;font-weight:700;margin-bottom:14px;line-height:1.5}
+.B{color:var(--b)}.I{color:var(--i)}.S{color:var(--s)}.D{color:var(--d)}
+.row{display:grid;grid-template-columns:148px 1fr;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #e1e5f1}
+.row label,.row .lb{font-size:15px;font-weight:700}
+.row small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:2px solid #c5cbe0;background:#fff;border-radius:7px;padding:8px 12px;font-size:15px;font-weight:700;color:var(--dark);min-width:46px}
+.seg button.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.seg button:disabled{opacity:.35;cursor:default}.seg button.on:disabled{opacity:1}
+input[type=range]{width:calc(100% - 44px);vertical-align:middle;accent-color:var(--i)}
+.iv{display:inline-block;width:36px;text-align:right;font-size:19px;font-weight:700;color:var(--i)}
+.acts{display:flex;gap:9px;margin-top:12px}
+.btn{background:var(--a3);color:var(--dark);border:0;border-radius:6px;padding:11px 18px;font-size:14px;font-weight:700}
+.btn.line{background:#fff;box-shadow:inset 0 0 0 2px #c5cbe0}
+.mission .btn:disabled{background:#3b3b5c;color:#a5abc6;cursor:default}
+.mh{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px;gap:10px;flex-wrap:wrap}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cell{border-radius:7px;background:#F1F2F6;padding:6px 8px 7px;color:#6b7087}
+.cell.arr{background:#DCEBFA;color:var(--dark)}
+.cell .ad{font-size:12px;display:flex;justify-content:space-between}
+.cell .vl{font-size:18px;font-weight:700;text-align:center;margin:1px 0 4px}
+.by{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.by i{height:8px;border-radius:2px;background:rgba(26,26,46,.16)}
+.by i.r{background:#E8A838}
+.cell.hit{box-shadow:0 0 0 3px #E8A838}
+.fb{border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.5;margin-top:12px;background:var(--lgray);min-height:70px}
+.fb.ok{background:#CFF3E6}.fb.no{background:#FCE4E6}
+footer{text-align:center;color:#dfe3f2;font-size:12px;padding:0 20px 16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.main{margin:10px 8px;padding:12px}.cell .vl{font-size:15px}.row{grid-template-columns:112px 1fr}.cell .ad{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Cari Alamat a[i]: menghitung Effective Address</h1><p>Arsitektur dan Organisasi Komputer · Modul 10: Set Instruksi · STTI NIIT Jakarta (I·TeCH)</p></div>
+  <span class="badge">Modul 10</span>
+</div>
+<div class="main">
+  <div class="mission"><div><b id="mno"></b><p id="mtx"></p></div><button class="btn" id="mnext">Tantangan berikutnya</button></div>
+  <div class="grid">
+    <div>
+      <div class="ins mono" id="ins"></div>
+      <div class="eq" id="eq"></div>
+      <div class="row"><div class="lb B">Base (B)<small>RBX, alamat awal</small></div><div class="seg" id="segB"></div></div>
+      <div class="row"><label class="I" for="rI">Index (I)<small>RCX, nilai i</small></label><div><input type="range" id="rI" min="0" max="9"><span class="iv" id="iv"></span></div></div>
+      <div class="row"><div class="lb S">Scale (S)<small>ukuran elemen, byte</small></div><div class="seg" id="segS"></div></div>
+      <div class="row"><div class="lb D">Displacement (D)<small>konstanta tambahan</small></div><div class="seg" id="segD"></div></div>
+      <div class="acts"><button class="btn" id="run">Jalankan instruksi</button><button class="btn line" id="reset">Ulang dari awal</button></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="mh"><span><b class="mono">int a[10]</b> dimulai di alamat 1000. Satu int = 4 byte.</span><span>EAX = <b class="mono" id="eax">–</b></span></div>
+      <div class="mem" id="mem"></div>
+    </div>
+  </div>
+</div>
+<footer>Arismunandar, M.T.I. · Arsitektur dan Organisasi Komputer · STTI NIIT Jakarta</footer>
+<script>
+const $=id=>document.getElementById(id);
+const A=[12,45,7,88,31,64,19,53,26,70],START=1000,WORDS=28;
+const X=[901,350,77,612,48,233,509,140,86,725,318,64,990,27,451,803,172,560];
+const word=k=>k<10?A[k]:X[k-10];
+const M=[
+ {t:'Baca <code>a[3]</code>. Atur Index, Scale, dan Displacement, lalu jalankan instruksinya.',k:3,lock:{B:1000},st:{B:1000,I:0,S:1,D:0},
+  ok:'Setiap int memakai 4 byte, jadi elemen ke-3 berjarak 3 × 4 = 12 byte dari awal array.'},
+ {t:'Baca <code>a[i+4]</code> dengan <code>i = 2</code>. Index terkunci, jadi apa yang harus diubah?',k:6,lock:{B:1000,I:2},st:{B:1000,I:2,S:4,D:0},
+  ok:'Tambahan 4 elemen sama dengan 4 × 4 = 16 byte. Karena nilainya tetap, compiler bisa menaruhnya di Displacement.'},
+ {t:'Sekarang RBX menunjuk ke <code>a[2]</code> (alamat 1008). Baca <code>a[5]</code> dengan Displacement 0.',k:5,lock:{B:1008,D:0},st:{B:1008,I:0,S:4,D:0},
+  ok:'Index dihitung dari Base. Karena Base sudah berada di a[2], cukup maju 3 elemen lagi untuk sampai di a[5].'}
+];
+let m=0,s={},solved=false,free=false;
+const ea=()=>s.B+s.I*s.S+s.D;
+function readAt(e){ /* baca 4 byte little-endian seperti x86 */
+  let v=0;for(let b=3;b>=0;b--){const o=e-START+b;v=v*256+((word(o>>2)>>>(8*(o&3)))&255)}return v}
+function seg(id,key,opts){
+  const lk=!free&&M[m].lock[key]!==undefined;
+  $(id).innerHTML=opts.map(v=>`<button data-v="${v}" class="${s[key]===v?'on':''}" aria-pressed="${s[key]===v}" ${lk?'disabled':''}>${v}</button>`).join('');
+  $(id).onclick=e=>{const v=e.target.dataset.v;if(v!==undefined&&!lk){s[key]=+v;change()}};
+}
+function render(){
+  const e=ea();
+  $('ins').innerHTML=`MOV EAX, [<span class="B">RBX</span> + <span class="I">RCX</span>*<span class="S">${s.S}</span> + <span class="D">${s.D}</span>]`;
+  $('eq').innerHTML=`EA = <span class="B">${s.B}</span> + <span class="I">${s.I}</span> × <span class="S">${s.S}</span> + <span class="D">${s.D}</span> = ${e}`;
+  seg('segB','B',[1000,1008,1016]);seg('segS','S',[1,2,4,8]);seg('segD','D',[0,4,8,16]);
+  $('rI').value=s.I;$('iv').textContent=s.I;$('rI').disabled=!free&&M[m].lock.I!==undefined;
+  let h='';
+  for(let k=0;k<WORDS;k++){
+    const ad=START+k*4,by=[0,1,2,3].map(b=>ad+b>=e&&ad+b<e+4);
+    h+=`<div class="cell ${k<10?'arr':''} ${by.includes(true)?'hit':''}"><div class="ad mono"><span>${ad}</span><span>${k<10?`a[${k}]`:'data lain'}</span></div><div class="vl mono">${word(k)}</div><div class="by">${by.map(x=>`<i class="${x?'r':''}"></i>`).join('')}</div></div>`;
+  }
+  $('mem').innerHTML=h;
+  $('mno').textContent=free?'Mode bebas':`Tantangan ${m+1} dari ${M.length}`;
+  $('mtx').innerHTML=free?'Semua tantangan selesai. Ubah nilai apa pun dan amati alamat yang dituju.':M[m].t;
+  $('mnext').textContent=free?'Selesai':m===M.length-1?'Lanjut ke mode bebas':'Tantangan berikutnya';
+  $('mnext').disabled=free||!solved;
+}
+function say(c,t){$('fb').className='fb '+c;$('fb').innerHTML=t}
+const hint='Kotak oranye menunjukkan 4 byte yang akan dibaca. Tekan <b>Jalankan instruksi</b> kalau alamatnya sudah tepat.';
+function change(){$('eax').textContent='–';solved=false;say('',hint);render()}
+function where(){
+  const o=ea()-START,k=o>>2;
+  if(o%4)return `EA = ${ea()} jatuh di tengah ${k<10?`a[${k}]`:'data lain'}. Empat byte yang terbaca berasal dari dua sel berbeda, jadi nilainya tidak bermakna.`;
+  return k<10?`EA = ${ea()} adalah a[${k}], isinya ${A[k]}.`:`EA = ${ea()} sudah di luar array. CPU tetap membacanya tanpa protes, tetapi isinya data lain.`;
+}
+function run(){
+  $('eax').textContent=readAt(ea());
+  if(free){say('',where());return}
+  const q=M[m],hit=ea()===START+q.k*4;
+  if(hit&&s.S===4){solved=true;say('ok',`<b>Tepat.</b> ${where()} ${q.ok}`)}
+  else if(hit)say('no',`Alamatnya kebetulan benar, tetapi Scale ${s.S} tidak sesuai ukuran int. Kalau Index berubah, alamat berikutnya akan meleset. Coba dengan Scale yang tepat.`);
+  else say('no',`<b>Belum tepat.</b> ${where()} ${s.S!==4?'Ingat, satu int berukuran 4 byte.':`Yang dicari adalah a[${q.k}].`}`);
+  render();
+}
+function load(){s={...M[m].st};solved=false;$('eax').textContent='–';say('',hint);render()}
+$('rI').oninput=e=>{s.I=+e.target.value;change()};
+$('run').onclick=run;
+$('mnext').onclick=()=>{if(!solved)return;if(m<M.length-1){m++;load()}else{free=true;s={B:1000,I:3,S:4,D:16};change()}};
+$('reset').onclick=()=>{m=0;free=false;load()};
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Jadilah Control Unit | Arkom Modul 12</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#4A4E6B;--dark:#1A1A2E;--a1:#5FCBEF;--a3:#42D0A2;--gray:#AAB4D4;--lgray:#EEF1FA;--muted:#565C7A;--ctl:#E8A838;--data:#2E83C3;--bad:#D63B4B}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--dark);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.header{background:var(--dark);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--a1)}
+.header h1{color:#fff;font-size:18px}
+.header p{color:var(--gray);font-size:12px;margin-top:3px}
+.badge{background:var(--a1);font-size:12px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.main{background:#fff;margin:16px 20px;border-radius:12px;padding:16px 20px 20px}
+.trace{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:14px}
+.trace div{background:var(--lgray);border-radius:6px;padding:7px 8px;min-height:50px;font-size:12px;color:var(--muted)}
+.trace b{display:block;font-size:12px;margin-bottom:3px}
+.trace span{font-family:Consolas,'Courier New',monospace;font-size:12px}
+.trace .on{background:var(--dark);color:#fff}
+.trace .ok{background:#CFF3E6;color:#0B4F3B}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:20px;align-items:start}
+svg{width:100%;height:auto;background:var(--lgray);border-radius:10px;display:block}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:26px;height:0;border-top:4px solid var(--data)}
+.legend i.c{border-top:4px dashed var(--ctl)}
+.no{font-size:13px;font-weight:700;color:var(--muted)}
+h2{font-size:20px;line-height:1.3;margin:5px 0 6px}
+.ask{font-size:15px;line-height:1.5;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #c5cbe0;border-radius:8px;padding:12px 14px;margin-bottom:8px;font-size:15px;font-weight:700;color:var(--dark)}
+.opt:hover:not(:disabled){border-color:var(--data);background:#F5F9FD}
+.opt.right{background:#CFF3E6;border-color:#1D9E75}
+.opt.wrong,.opt.wrong:hover:not(:disabled){background:#FCE4E6;border-color:var(--bad)}
+.opt:disabled{cursor:default;color:var(--dark)}
+.fb{border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.5;min-height:92px;background:var(--lgray)}
+.fb.right{background:#CFF3E6}.fb.wrong{background:#FCE4E6}
+.acts{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.btn{background:var(--dark);color:#fff;border:0;border-radius:6px;padding:11px 18px;font-size:14px;font-weight:700}
+.btn.line{background:#fff;color:var(--dark);box-shadow:inset 0 0 0 2px #c5cbe0}
+.btn:disabled{background:#dfe2ec;color:#7c819a;cursor:default;box-shadow:none}
+footer{text-align:center;color:#dfe3f2;font-size:12px;padding:0 20px 16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.trace{grid-template-columns:repeat(4,1fr)}.main{margin:10px 8px;padding:12px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Jadilah Control Unit: menjalankan ADD R1, R2</h1><p>Arsitektur dan Organisasi Komputer · Modul 12: Control Unit · STTI NIIT Jakarta (I·TeCH)</p></div>
+  <span class="badge">Modul 12</span>
+</div>
+<div class="main">
+  <div class="trace" id="trace"></div>
+  <div class="grid">
+    <div>
+      <svg viewBox="0 0 760 425" role="img" aria-label="Diagram Control Unit, register, ALU, dan memori" font-family="Arial">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+        <g id="base" fill="none" stroke="#CDD3E6" stroke-width="3"></g><g id="nodes"></g><g id="fx" fill="none"></g>
+      </svg>
+      <div class="legend"><span><i class="c"></i>Sinyal kontrol dari CU</span><span><i></i>Aliran data</span></div>
+    </div>
+    <div>
+      <div class="no" id="no"></div><h2 id="ttl"></h2><p class="ask" id="ask"></p>
+      <div id="opts"></div><div class="fb" id="fb" aria-live="polite"></div>
+      <div class="acts"><button class="btn" id="next">Berikutnya</button><button class="btn line" id="show">Tunjukkan jawaban</button><button class="btn line" id="reset">Ulang</button></div>
+    </div>
+  </div>
+</div>
+<footer>Arismunandar, M.T.I. · Arsitektur dan Organisasi Komputer · STTI NIIT Jakarta</footer>
+<script>
+const $=id=>document.getElementById(id);
+const NODE={CU:[270,14,220,64,'Control Unit'],PC:[230,130,130,54,'PC'],MAR:[420,130,130,54,'MAR'],MBR:[420,230,130,54,'MBR'],IR:[230,230,130,54,'IR'],R1:[30,130,130,54,'R1'],R2:[30,204,130,54,'R2'],ALU:[230,332,220,74,'ALU'],MEM:[600,115,146,190,'Memori']};
+const D={pcMar:'M360 157H412',marMem:'M550 157H592',memMbr:'M600 257H558',mbrIr:'M420 257H368',irCu:'M360 270H390V86',r1Alu:'M30 157H14V388H222',r2Alu:'M95 258V352H222',aluR1:'M340 332V310H187V157H168'};
+const C={PC:'M300 78V122',MAR:'M470 78V122',MEM:'M490 34H672V107',MBR:'M490 60H575V243H558',IR:'M270 62H207V257H222',R1:'M270 34H95V122',R2:'M270 48H174V231H168',ALU:'M390 78V324'};
+/* pilihan: [teks, benar?, penjelasan, nilai keliru yang tampil] */
+const S=[
+ {st:'Fetch',tr:'MAR = 100',t:'Beri tahu alamat instruksi',a:'PC berisi 100, yaitu alamat instruksi yang akan dijalankan. Sinyal apa yang Anda kirim?',c:['PC','MAR'],d:['pcMar'],set:{MAR:'100'},o:[
+  ['Baca memori',0,'MAR masih kosong, jadi memori tidak tahu alamat mana yang harus dibaca.',{MEM:'Alamat mana?'}],
+  ['Salin PC ke MAR',1,'MAR sekarang berisi 100. Memori akan memakai alamat ini.'],
+  ['ALU: jumlahkan',0,'Instruksinya saja belum diambil. ALU belum punya angka untuk dijumlahkan.',{ALU:'Tidak ada input'}]]},
+ {st:'Fetch',tr:'MBR = ADD R1, R2',t:'Ambil isi alamat 100',a:'Alamat sudah siap di MAR. Apa berikutnya?',c:['MEM','MBR'],d:['marMem','memMbr'],set:{MBR:'ADD R1, R2'},o:[
+  ['Baca memori',1,'Memori membaca alamat 100 dan mengirim isinya ke MBR.'],
+  ['Salin MBR ke IR',0,'MBR belum berisi instruksi, jadi IR tidak mendapat apa-apa yang bisa dijalankan.',{IR:'Kosong'}],
+  ['Simpan hasil ALU ke R1',0,'ALU belum menghitung. R1 tertimpa nilai sembarang dan angka 7 hilang.',{R1:'???'}]]},
+ {st:'Fetch',tr:'IR = ADD R1, R2',t:'Tempatkan instruksi',a:'Instruksi sudah tiba di MBR. Ke mana harus dipindahkan?',c:['MBR','IR'],d:['mbrIr'],set:{IR:'ADD R1, R2'},o:[
+  ['Salin MBR ke R1',0,'Kode instruksi masuk ke R1 seolah-olah data. Angka 7 hilang.',{R1:'Kode ADD'}],
+  ['Decoder: baca IR',0,'IR masih kosong, jadi belum ada instruksi yang bisa diuraikan.',{CU:'Tidak ada opcode'}],
+  ['Salin MBR ke IR',1,'Instruksi sekarang ada di Instruction Register, siap diuraikan.']]},
+ {st:'Fetch',tr:'PC = 101',t:'Siapkan instruksi berikutnya',a:'PC masih menunjuk ke 100. Apa yang harus dilakukan?',c:['PC'],d:[],set:{PC:'101'},o:[
+  ['Tambah PC dengan 1',1,'PC menunjuk ke alamat 101, instruksi berikutnya.'],
+  ['Biarkan PC tetap 100',0,'Setelah ini CPU akan mengambil instruksi yang sama lagi, terus-menerus.',{PC:'100 lagi'}],
+  ['Kosongkan PC',0,'Program akan kembali ke alamat 0, bukan ke instruksi berikutnya.',{PC:'0'}]]},
+ {st:'Decode',tr:'Opcode = ADD',t:'Pahami perintahnya',a:'Instruksi ada di IR dalam bentuk biner. Apa yang Anda lakukan?',c:['IR'],d:['irCu'],set:{CU:'Decoder: ADD, R1, R2'},o:[
+  ['ALU: kurangkan',0,'Anda menebak operasinya sebelum membaca instruksi. Perintahnya bisa saja bukan pengurangan.',{ALU:'Operasi salah'}],
+  ['Decoder: baca IR',1,'Decoder mengenali opcode ADD dengan operand R1 dan R2. Sekarang CU tahu harus berbuat apa.'],
+  ['Salin R2 ke memori',0,'Instruksi tidak meminta ini. Isi memori bisa rusak.',{MEM:'Tertimpa 5'}]]},
+ {st:'Fetch Operand',tr:'ALU ← 7 dan 5',t:'Siapkan data',a:'Operasinya penjumlahan R1 dan R2. Apa yang dibutuhkan ALU?',c:['R1','R2'],d:['r1Alu','r2Alu'],set:{ALU:'Input: 7 dan 5'},o:[
+  ['ALU: jumlahkan',0,'Input ALU masih kosong. Operand harus dikirim dulu.',{ALU:'Input kosong'}],
+  ['Kirim PC dan IR ke ALU',0,'ALU akan menghitung alamat dan kode instruksi, bukan data. Hasilnya tidak bermakna.',{ALU:'101 + kode ADD'}],
+  ['Kirim R1 dan R2 ke ALU',1,'Angka 7 dan 5 sampai di input ALU.']]},
+ {st:'Execute',tr:'7 + 5 = 12',t:'Perintahkan perhitungan',a:'Data sudah siap di ALU. Sinyal mana yang tepat?',c:['ALU'],d:[],set:{ALU:'7 + 5 = 12'},o:[
+  ['ALU: jumlahkan',1,'ALU menghitung 7 + 5 = 12. Anda hanya memberi perintah, ALU yang menghitung.'],
+  ['ALU: kurangkan',0,'ALU patuh dan menghasilkan 7 − 5 = 2. Tidak ada pesan error, tetapi hasilnya salah.',{ALU:'7 − 5 = 2'}],
+  ['Simpan hasil ALU ke R1',0,'ALU belum menghitung, jadi belum ada hasil yang bisa disimpan.',{R1:'???'}]]},
+ {st:'Store',tr:'R1 = 12',t:'Simpan hasilnya',a:'Hasilnya 12. Untuk ADD R1, R2, ke mana hasil disimpan?',c:['ALU','R1'],d:['aluR1'],set:{R1:'12'},o:[
+  ['Simpan hasil ALU ke R2',0,'Angka 5 di R2 hilang, sedangkan R1 tetap 7. Instruksi berikutnya memakai data yang salah.',{R2:'12'}],
+  ['Simpan hasil ALU ke PC',0,'PC menjadi 12. CPU akan melompat ke alamat 12, bukan 101.',{PC:'12'}],
+  ['Simpan hasil ALU ke R1',1,'R1 sekarang berisi 12. Instruksi ADD R1, R2 selesai.']]}
+];
+const INIT={CU:'Menunggu',PC:'100',MAR:'–',MBR:'–',IR:'–',R1:'7',R2:'5',ALU:'Diam',MEM:''};
+let i,val,done,miss,tried;
+$('base').innerHTML=Object.values(D).map(p=>`<path d="${p}"/>`).join('');
+function draw(state,bad){
+  const s=S[i],act=state==='right'?[...s.c,...Object.keys(s.set)]:[];
+  $('nodes').innerHTML=Object.entries(NODE).map(([k,[x,y,w,h,n]])=>{
+    const isBad=bad&&k in bad,v=isBad?bad[k]:val[k],on=act.includes(k);
+    const stroke=isBad?'#D63B4B':on?(k==='CU'?'#E8A838':'#2E83C3'):k==='CU'?'#E8A838':'#1A1A2E';
+    const box=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${isBad?'#7A1522':'#1A1A2E'}" stroke="${stroke}" stroke-width="${isBad||on||k==='CU'?5:2}"/>`;
+    const m=x+w/2;
+    if(k==='MEM')return box+`<text x="${m}" y="${y+24}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Memori</text>`
+      +`<rect x="${x+10}" y="${y+38}" width="${w-20}" height="44" rx="5" fill="#34345a"/><text x="${m}" y="${y+56}" text-anchor="middle" fill="#BFC8E6" font-size="12">Alamat 100</text><text x="${m}" y="${y+73}" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">ADD R1, R2</text>`
+      +`<rect x="${x+10}" y="${y+88}" width="${w-20}" height="44" rx="5" fill="#34345a"/><text x="${m}" y="${y+106}" text-anchor="middle" fill="#BFC8E6" font-size="12">Alamat 101</text><text x="${m}" y="${y+123}" text-anchor="middle" fill="#fff" font-size="13">instruksi berikutnya</text>`
+      +(isBad?`<text x="${m}" y="${y+163}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">${v}</text>`:'');
+    return box+`<text x="${m}" y="${y+h/2-6}" text-anchor="middle" fill="#BFC8E6" font-size="13" font-weight="700">${n}</text><text x="${m}" y="${y+h/2+15}" text-anchor="middle" fill="#fff" font-size="${k==='CU'?16:17}" font-weight="700">${v}</text>`;
+  }).join('');
+  $('fx').innerHTML=state!=='right'?'':s.c.map(k=>`<path d="${C[k]}" stroke="#E8A838" stroke-width="5" stroke-dasharray="9 6" marker-end="url(#ar)"/>`).join('')
+    +s.d.map(k=>`<path d="${D[k]}" stroke="#2E83C3" stroke-width="6" stroke-linejoin="round" marker-end="url(#ar)"/><circle r="8" fill="#5FCBEF" stroke="#1A1A2E" stroke-width="3"><animateMotion dur="1.5s" repeatCount="indefinite" path="${D[k]}"/></circle>`).join('');
+}
+function trace(){
+  $('trace').innerHTML=S.map((s,k)=>{const ok=k<i||(k===i&&done);return `<div class="${ok?'ok':k===i?'on':''}"><b>${s.st}</b><span>${ok?s.tr:k===i?'?':''}</span></div>`}).join('');
+}
+function fb(cls,html){$('fb').className='fb '+cls;$('fb').innerHTML=html}
+function load(){
+  const s=S[i];done=false;tried=false;
+  $('no').textContent=`Langkah ${i+1} dari ${S.length} · ${s.st}`;$('ttl').textContent=s.t;$('ask').textContent=s.a;
+  $('opts').innerHTML=s.o.map((o,k)=>`<button class="opt" data-k="${k}">${o[0]}</button>`).join('');
+  fb('','Pilih satu sinyal. Kalau keliru, lihat akibatnya di diagram.');
+  $('next').disabled=true;$('show').disabled=false;$('next').textContent=i===S.length-1?'Lihat ringkasan':'Berikutnya';
+  draw();trace();
+}
+function pick(k,shown){
+  if(done)return;const s=S[i],o=s.o[k],b=$('opts').children[k];
+  if(o[1]){
+    done=true;Object.assign(val,s.set);
+    [...$('opts').children].forEach(x=>{x.disabled=true;x.classList.remove('wrong')});b.classList.add('right');
+    fb('right',(shown?'<b>Jawabannya:</b> ':'<b>Tepat.</b> ')+o[2]);$('next').disabled=false;$('show').disabled=true;draw('right');trace();
+  }else{
+    if(!tried){miss++;tried=true}
+    [...$('opts').children].forEach(x=>x.classList.remove('wrong'));b.classList.add('wrong');
+    fb('wrong','<b>Akibatnya:</b> '+o[2]+' Coba pilih sinyal lain.');draw('',o[3]);
+  }
+}
+function finish(){
+  $('no').textContent='Selesai';$('ttl').textContent='ADD R1, R2 berhasil dijalankan';
+  $('ask').textContent='R1 berubah dari 7 menjadi 12, dan PC sudah menunjuk ke 101.';$('opts').innerHTML='';
+  fb('right',`<b>${miss?`Langkah yang sempat keliru: ${miss} dari ${S.length}.`:'Tidak ada langkah yang keliru.'}</b> Perhatikan bahwa Control Unit tidak pernah menghitung. CU hanya mengirim sinyal yang tepat pada waktu yang tepat, dan ALU yang menghitung. Setelah ini CU mengecek interrupt, lalu kembali ke tahap Fetch untuk alamat 101.`);
+  $('next').disabled=$('show').disabled=true;
+  $('fx').innerHTML='';
+}
+function reset(){i=0;miss=0;val={...INIT};load()}
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)pick(+b.dataset.k)};
+$('show').onclick=()=>pick(S[i].o.findIndex(o=>o[1]),true);
+$('next').onclick=()=>{if(!done)return;if(i<S.length-1){i++;load()}else finish()};
+$('reset').onclick=reset;reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Hukum Amdahl | Arkom Modul 13</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#4A4E6B;--dark:#1A1A2E;--a1:#5FCBEF;--a3:#42D0A2;--gray:#AAB4D4;--lgray:#EEF1FA;--muted:#565C7A;--ser:#D9822B;--par:#2E83C3}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--dark);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.header{background:var(--dark);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--a1)}
+.header h1{color:#fff;font-size:18px}.header p{color:var(--gray);font-size:12px;margin-top:3px}
+.badge{background:var(--a1);font-size:12px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.main{background:#fff;margin:14px 20px;border-radius:12px;padding:16px 20px 18px}
+.mission{background:var(--dark);color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.mission b{color:var(--a1);font-size:13px;display:block;margin-bottom:3px}.mission p{font-size:16px;line-height:1.4}
+.grid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.row{padding:8px 0 10px;border-bottom:1px solid #e1e5f1}
+.row label{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:700}
+.row output{font-size:20px}
+input[type=range]{width:100%;margin-top:8px}
+#rS{accent-color:var(--ser)}#rN{accent-color:var(--par)}
+.big{display:flex;gap:28px;margin:14px 0 6px}
+.big div{font-size:13px;color:var(--muted)}.big strong{display:block;font-size:32px;color:var(--dark);line-height:1.15}
+.eq{font-size:15px;color:var(--muted);line-height:1.5}
+.btn{background:var(--a3);color:var(--dark);border:0;border-radius:6px;padding:11px 16px;font-size:14px;font-weight:700}
+.btn.line{background:#fff;box-shadow:inset 0 0 0 2px #c5cbe0}
+.mission .btn:disabled{background:#3b3b5c;color:#a5abc6;cursor:default}
+.acts{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.fb{border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.5;margin-top:12px;background:var(--lgray);min-height:92px}
+.fb.ok{background:#CFF3E6}.fb.no{background:#FCE4E6}
+h2{font-size:15px;margin-bottom:7px}
+.tl{display:grid;grid-template-columns:66px 1fr;gap:8px 10px;align-items:center;font-size:13px;font-weight:700;margin-bottom:6px}
+.lanes{position:relative;height:72px;background:var(--lgray);border-radius:5px;overflow:hidden}
+.lanes.one{height:22px}
+.lanes i{position:absolute;border-radius:2px}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 12px 76px}
+.lg span{display:flex;gap:6px;align-items:center}.lg i{width:13px;height:13px;border-radius:3px}
+svg{width:100%;height:auto;display:block}
+footer{text-align:center;color:#dfe3f2;font-size:12px;padding:0 20px 14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.main{margin:10px 8px;padding:12px}.lg{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Tambah Core, Tambah Cepat? Hukum Amdahl</h1><p>Arsitektur dan Organisasi Komputer · Modul 13: Arsitektur Komputer Modern · STTI NIIT Jakarta (I·TeCH)</p></div>
+  <span class="badge">Modul 13</span>
+</div>
+<div class="main">
+  <div class="mission"><div><b id="mno"></b><p id="mtx"></p></div><button class="btn" id="mnext"></button></div>
+  <div class="grid">
+    <div>
+      <div class="row"><label for="rS">Bagian serial (S)<output id="oS"></output></label><input type="range" id="rS" min="0" max="100" step="5"></div>
+      <div class="row"><label for="rN">Jumlah core (N)<output id="oN"></output></label><input type="range" id="rN" min="0" max="10" step="1"></div>
+      <div class="big"><div>Speedup<strong id="sp"></strong></div><div>Batas maksimal (1/S)<strong id="lim"></strong></div></div>
+      <div class="eq" id="eq"></div>
+      <div class="acts"><button class="btn" id="cek">Cek jawaban</button><button class="btn line" id="mustahil">Target ini mustahil</button><button class="btn line" id="reset">Ulang dari awal</button></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+    </div>
+    <div>
+      <h2>Waktu pengerjaan program 100 detik</h2>
+      <div class="tl"><span>1 core</span><div class="lanes one" id="t1"></div><span id="tn"></span><div class="lanes" id="t2"></div></div>
+      <div class="lg"><span><i style="background:var(--ser)"></i>Serial, hanya 1 core bekerja</span><span><i style="background:var(--par)"></i>Paralel, dibagi rata</span><span id="lgx"></span></div>
+      <h2>Speedup saat core ditambah</h2>
+      <svg id="ch" viewBox="0 0 640 262" role="img" aria-label="Grafik speedup terhadap jumlah core" font-family="Arial"></svg>
+    </div>
+  </div>
+</div>
+<footer>Arismunandar, M.T.I. · Arsitektur dan Organisasi Komputer · STTI NIIT Jakarta</footer>
+<script>
+const $=id=>document.getElementById(id);
+const f=(x,d=2)=>x.toLocaleString('id-ID',{maximumFractionDigits:d});
+const speed=(S,N)=>1/(S+(1-S)/N);
+const M=[
+ {t:'Setengah program harus serial (S = 50%). Capai speedup 3× dengan menambah core.',S:50,n:0,lock:'S'},
+ {t:'Bagian serial tinggal 20%. Berapa core paling sedikit supaya speedup minimal 3×?',S:20,n:0,lock:'S'},
+ {t:'Anggaran hanya cukup untuk 8 core. Capai speedup minimal 5× dengan cara lain.',S:50,n:3,lock:'N'}
+];
+let m=0,S=50,n=0,solved=false,free=false;
+const N=()=>2**n;
+function say(c,t){$('fb').className='fb '+c;$('fb').innerHTML=t}
+function render(){
+  const s=S/100,sp=speed(s,N()),lim=s?1/s:Infinity,t=100/sp;
+  $('rS').value=S;$('rN').value=n;$('rS').disabled=!free&&M[m].lock==='S';$('rN').disabled=!free&&M[m].lock==='N';
+  $('oS').textContent=S+'%';$('oN').textContent=N();
+  $('sp').textContent=f(sp)+'×';$('lim').textContent=s?f(lim)+'×':'Tidak ada';
+  $('eq').textContent=`Speedup = 1 / (${f(s)} + ${f(1-s)}/${N()}) = ${f(sp)}`;
+  $('t1').innerHTML=`<i style="left:0;top:0;height:100%;width:${S}%;background:var(--ser)"></i><i style="left:${S}%;top:0;height:100%;width:${100-S}%;background:var(--par)"></i>`;
+  const L=Math.min(N(),16),h=100/L,w=(100-S)/N();
+  $('t2').innerHTML=`<i style="left:0;top:0;height:calc(${h}% - ${L>1?1:0}px);width:${S}%;background:var(--ser)"></i>`+Array.from({length:L},(_,k)=>`<i style="left:${S}%;top:${k*h}%;height:calc(${h}% - ${L>1?1:0}px);width:max(${w}%,${S<100?2:0}px);background:var(--par)"></i>`).join('');
+  $('tn').textContent=N()+' core';
+  $('lgx').textContent=`Selesai dalam ${f(t,1)} detik.${N()>16?' Hanya 16 core digambar.':''}`;
+  chart(s,sp,lim);
+  $('mno').textContent=free?'Mode bebas':`Tantangan ${m+1} dari ${M.length}`;
+  $('mtx').textContent=free?'Coba kombinasi apa pun. Perhatikan jarak antara kurva dan garis batasnya.':M[m].t;
+  $('mnext').textContent=free?'Selesai':m===M.length-1?'Lanjut ke mode bebas':'Tantangan berikutnya';
+  $('mnext').disabled=free||!solved;$('cek').hidden=$('mustahil').hidden=free;
+}
+function chart(s,sp,lim){
+  const x=k=>58+k*55,max=s?lim*1.18:1024,y=v=>222-v/max*200;
+  let g='';
+  const raw=max/4,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(a=>a*p).find(a=>a>=raw);
+  for(let v=0;v<=max;v+=st)g+=`<path d="M58 ${y(v)}H608" stroke="#E1E5F1"/><text x="50" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#565C7A">${f(v)}×</text>`;
+  for(let k=0;k<=10;k++)g+=`<text x="${x(k)}" y="241" text-anchor="middle" font-size="12" fill="#565C7A">${2**k}</text>`;
+  g+=`<text x="333" y="259" text-anchor="middle" font-size="12" fill="#565C7A">Jumlah core (setiap langkah dua kali lipat)</text>`;
+  if(s)g+=`<path d="M58 ${y(lim)}H608" stroke="#D9822B" stroke-width="2.5" stroke-dasharray="8 5"/><text x="64" y="${y(lim)-7}" font-size="13" font-weight="700" fill="#A85C10">Batas ${f(lim)}×</text>`;
+  let d='';for(let k=0;k<=10;k+=.1)d+=(d?'L':'M')+x(k).toFixed(1)+' '+y(speed(s,2**k)).toFixed(1);
+  g+=`<path d="${d}" fill="none" stroke="#2E83C3" stroke-width="4"/><circle cx="${x(n)}" cy="${y(sp)}" r="8" fill="#1A1A2E" stroke="#fff" stroke-width="3"/>`;
+  $('ch').innerHTML=g;
+}
+function cek(no){
+  const sp=speed(S/100,N());
+  if(m===0){
+    if(no){solved=true;say('ok','<b>Tepat, memang mustahil.</b> Bagian serial memakan 50 detik dan tidak bisa dibagi. Dengan core sebanyak apa pun, waktunya tidak akan kurang dari 50 detik, jadi speedup maksimalnya 2×.')}
+    else say('no',`Baru ${f(sp)}×. ${n<6?'Coba tambah core lagi dan amati kurvanya.':'Kurvanya sudah hampir datar. Apakah target 3× masih mungkin?'}`);
+  }else if(no)say('no',`Masih bisa dicapai. ${m===1?`Batasnya ${f(1/(S/100))}×, di atas target 3×.`:'Core-nya tetap, tetapi ada satu hal lain yang bisa Anda ubah.'}`);
+  else if(m===1){
+    if(sp<3)say('no',`Dengan ${N()} core baru ${f(sp)}×. Tambah lagi.`);
+    else if(N()>8)say('no',`Speedup ${f(sp)}× sudah cukup, tetapi ada pilihan dengan core lebih sedikit.`);
+    else{solved=true;say('ok',`<b>Tepat, 8 core.</b> Speedup-nya ${f(sp)}×, bukan 8×, karena 20 detik bagian serial tetap harus ditunggu.`)}
+  }else if(sp<5)say('no',`Baru ${f(sp)}×. Bagian mana yang membuat core lain menganggur?`);
+  else{solved=true;say('ok',`<b>Tepat.</b> Speedup ${f(sp)}× dengan 8 core. Mengurangi bagian serial, misalnya dengan memperbaiki algoritma, lebih ampuh daripada terus menambah core.`)}
+  render();
+}
+function load(){S=M[m].S;n=M[m].n;solved=false;say('','Geser pengaturan, amati diagram, lalu tekan <b>Cek jawaban</b>. Kalau menurut Anda targetnya tidak mungkin, tekan <b>Target ini mustahil</b>.');render()}
+function moved(){if(solved){solved=false;say('','Pengaturan berubah. Tekan <b>Cek jawaban</b> untuk memeriksa lagi.')}render()}
+$('rS').oninput=e=>{S=+e.target.value;free?render():moved()};
+$('rN').oninput=e=>{n=+e.target.value;free?render():moved()};
+$('cek').onclick=()=>cek(false);$('mustahil').onclick=()=>cek(true);
+$('mnext').onclick=()=>{if(!solved)return;if(m<M.length-1){m++;load()}else{free=true;say('','Bandingkan S = 5% dan S = 50% pada 1024 core. Porsi serial yang kecil pun akhirnya menjadi pembatas.');render()}};
+$('reset').onclick=()=>{m=0;free=false;load()};
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Interaktif — Hardwired vs Microprogrammed | Arkom Modul 5</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#4A4E6B;--dark:#1A1A2E;--a1:#5FCBEF;--a3:#42D0A2;--gray:#AAB4D4;--lgray:#EEF1FA;--muted:#565C7A}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--dark);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--a1);outline-offset:2px}
+.header{background:var(--dark);padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid var(--a1)}
+.header h1{color:#fff;font-size:18px}.header p{color:var(--gray);font-size:12px;margin-top:3px}
+.badge{background:var(--a1);font-size:12px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.main{background:#fff;margin:14px 20px;border-radius:12px;padding:16px 20px 18px}
+.mission{background:var(--dark);color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.mission>div{flex:1;min-width:260px}
+.mission b{color:var(--a1);font-size:13px;display:block;margin-bottom:3px}.mission p{font-size:16px;line-height:1.4}
+.btn{background:var(--a3);color:var(--dark);border:0;border-radius:6px;padding:10px 16px;font-size:14px;font-weight:700}
+.btn.line{background:#fff;box-shadow:inset 0 0 0 2px #c5cbe0}
+.btn:disabled{background:#dfe2ec;color:#7c819a;cursor:default;box-shadow:none}
+.mission .btn:disabled{background:#3b3b5c;color:#a5abc6}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px;font-weight:700}
+.op{border:2px solid #c5cbe0;background:#fff;border-radius:7px;padding:8px 14px;font-size:14px;font-weight:700;font-family:Consolas,'Courier New',monospace;color:var(--dark)}
+.op.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.cpu{border:1px solid #d6dbeb;border-radius:10px;padding:13px 15px}
+.cpu h2{font-size:18px}.cpu>p{font-size:13px;color:var(--muted);margin:2px 0 9px}
+.reg{display:flex;gap:7px;margin-bottom:10px;align-items:stretch}
+.reg div{background:var(--dark);color:#fff;border-radius:6px;padding:5px 10px;font-size:12px;min-width:58px;text-align:center}
+.reg b{display:block;font-size:18px}
+.reg .clk{margin-left:auto;background:var(--lgray);color:var(--dark)}
+table{width:100%;border-collapse:separate;border-spacing:0 2px;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);padding:0 8px}
+td{background:var(--lgray);padding:3px 8px;height:25px}
+td:first-child{border-radius:5px 0 0 5px}td:last-child{border-radius:0 5px 5px 0}
+.mono{font-family:Consolas,'Courier New',monospace}
+tr.act td{background:#FFE2A8}tr.read td{background:#CFE9FA}
+tr.new td{background:#FCE4E6}tr.new.act td{background:#FFE2A8}
+tr.slot td{background:#CFF3E6}tr.slot.act td{background:#FFE2A8}tr.slot.read td{background:#CFE9FA}
+.st{font-size:14px;min-height:20px;margin-top:8px;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chips:empty,.chips:has(> [hidden]:only-child){display:none}
+.chips button{border:2px solid var(--a3);background:#fff;border-radius:7px;padding:6px 9px;font-size:14px;font-weight:700;color:var(--dark)}
+.chips button:disabled{opacity:.35;cursor:default}
+.fb{border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.5;margin-bottom:12px;background:var(--lgray);min-height:69px}
+.fb.ok{background:#CFF3E6}.fb.no{background:#FCE4E6}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:9px}
+footer{text-align:center;color:#dfe3f2;font-size:12px;padding:0 20px 14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.main{margin:10px 8px;padding:12px}td,th{padding-left:5px;padding-right:5px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><h1>Tambah Instruksi Baru: Hardwired vs Microprogrammed</h1><p>Arsitektur dan Organisasi Komputer · Modul 5: Control Unit · STTI NIIT Jakarta (I·TeCH)</p></div>
+  <span class="badge">Modul 5</span>
+</div>
+<div class="main">
+  <div class="mission"><div><b id="mno"></b><p id="mtx"></p></div><button class="btn" id="mnext"></button></div>
+  <div class="bar"><span>Instruksi:</span><span id="ops" style="display:flex;gap:7px"></span><button class="btn" id="run">Jalankan di kedua CPU</button><button class="btn line" id="reset">Ulang dari awal</button></div>
+  <div class="fb" id="fb" aria-live="polite"></div>
+  <div class="grid">
+    <div class="cpu"><h2>Hardwired</h2><p>Sinyal dihasilkan langsung oleh gerbang logika.</p>
+      <div class="reg" id="regH"></div>
+      <div class="chips"><button id="redesign" hidden>Desain ulang rangkaian</button></div>
+      <table><thead><tr><th>Sinyal kontrol</th><th>Rangkaian (menyala jika)</th></tr></thead><tbody id="hw"></tbody></table>
+      <div class="st" id="stH"></div></div>
+    <div class="cpu"><h2>Microprogrammed</h2><p>Sinyal dibaca baris demi baris dari Control Memory.</p>
+      <div class="reg" id="regM"></div>
+      <div class="chips" id="chips"></div>
+      <table><thead><tr><th>Alamat</th><th>Instruksi</th><th>Microinstruction</th></tr></thead><tbody id="cm"></tbody></table>
+      <div class="st" id="stM"></div></div>
+  </div>
+  <p class="note"><b>Model yang disederhanakan.</b> Yang dihitung hanya tahap eksekusi. Hardwired memakai 1 siklus per langkah, Microprogrammed 2 siklus karena harus membaca Control Memory dulu. Register TEMP dan jalur datanya dianggap sudah ada di kedua CPU. Kalau belum ada, Microprogrammed pun perlu hardware baru.</p>
+</div>
+<footer>Arismunandar, M.T.I. · Arsitektur dan Organisasi Komputer · STTI NIIT Jakarta</footer>
+<script>
+const $=id=>document.getElementById(id);
+/* operasi mikro: mengubah isi register */
+const U={
+ 'R1, R2 → ALU':r=>{r.x=r.R1;r.y=r.R2},'ALU: tambah':r=>{r.z=r.x+r.y},'ALU: kurang':r=>{r.z=r.x-r.y},'ALU → R1':r=>{r.R1=r.z},
+ 'R2 → R1':r=>{r.R1=r.R2},'R1 → R2':r=>{r.R2=r.R1},'R1 → TEMP':r=>{r.TEMP=r.R1},'TEMP → R2':r=>{r.R2=r.TEMP}};
+const P={ADD:['R1, R2 → ALU','ALU: tambah','ALU → R1'],SUB:['R1, R2 → ALU','ALU: kurang','ALU → R1'],MOV:['R2 → R1'],SWAP:['R1 → TEMP','R2 → R1','TEMP → R2']};
+const NAMES={ADD:'ADD R1, R2',SUB:'SUB R1, R2',MOV:'MOV R1, R2',SWAP:'SWAP R1, R2'};
+const HW=[['Decoder mengenali','ADD, SUB, MOV','ADD, SUB, MOV, SWAP'],['R1, R2 → ALU','T1 · (ADD + SUB)'],['ALU: tambah','T2 · ADD'],['ALU: kurang','T2 · SUB'],['ALU → R1','T3 · (ADD + SUB)'],['R2 → R1','T1 · MOV','T1 · MOV + T2 · SWAP'],['R1 → TEMP','','T1 · SWAP'],['TEMP → R2','','T3 · SWAP']];
+const MS=[
+ 'Jalankan ADD R1, R2 di kedua CPU. Mana yang selesai lebih dulu?',
+ 'Pengguna butuh instruksi baru: SWAP, untuk menukar isi R1 dan R2. Isi tiga baris kosong di Control Memory, lalu jalankan.',
+ 'Sekarang tambahkan SWAP ke CPU Hardwired. Tekan Desain ulang rangkaian, lalu jalankan SWAP lagi.'];
+let m,op,slot,hwNew,done,busy,timer;
+const fresh=()=>({R1:7,R2:5,TEMP:'–'});
+function say(c,t){$('fb').className='fb '+c;$('fb').innerHTML=t}
+function regs(id,r,c){$(id).innerHTML=['R1','R2','TEMP'].map(k=>`<div>${k}<b>${r[k]}</b></div>`).join('')+`<div class="clk">Siklus<b>${c}</b></div>`}
+function hw(act){
+  $('hw').innerHTML=HW.filter(h=>h[1]||hwNew).map(h=>`<tr class="${hwNew&&h[2]?'new':''} ${act===h[0]?'act':''}"><td>${h[0]}</td><td class="mono">${hwNew&&h[2]?h[2]:h[1]}</td></tr>`).join('');
+}
+const rows=()=>{const o=[];['ADD','SUB','MOV'].forEach(k=>P[k].forEach((u,i)=>o.push([k,i,u])));if(m>0)[0,1,2].forEach(i=>o.push(['SWAP',i,slot[i]||'']));return o};
+function cm(k,i,cls){
+  $('cm').innerHTML=rows().map((r,a)=>`<tr class="${r[0]==='SWAP'?'slot':''} ${r[0]===k&&r[1]===i?cls:''}"><td class="mono">${String(a).padStart(2,'0')}</td><td class="mono">${r[1]===0?r[0]:''}</td><td>${r[2]||'<i>kosong</i>'}</td></tr>`).join('');
+}
+function ui(){
+  $('mno').textContent=m<3?`Langkah ${m+1} dari 3`:'Selesai';
+  $('mtx').textContent=m<3?MS[m]:'Kedua CPU sekarang bisa menjalankan SWAP. Silakan bandingkan instruksi lain.';
+  $('mnext').textContent=m<2?'Langkah berikutnya':m===2?'Lihat kesimpulan':'Selesai';$('mnext').disabled=!done||busy||m===3;
+  $('ops').innerHTML=['ADD','SUB','MOV',...(m>0?['SWAP']:[])].map(k=>`<button class="op ${op===k?'on':''}" data-k="${k}" ${busy?'disabled':''}>${NAMES[k]}</button>`).join('');
+  $('run').disabled=busy||(op==='SWAP'&&slot.length<3);
+  $('redesign').hidden=m!==2||hwNew;$('redesign').disabled=busy;
+  $('chips').innerHTML=m===1?['R2 → R1','TEMP → R2','R1 → R2','R1 → TEMP'].map(u=>`<button data-u="${u}" ${busy||slot.length>2||slot.includes(u)?'disabled':''}>${u}</button>`).join('')+`<button data-u="" ${busy||!slot.length?'disabled':''} style="border-color:#c5cbe0">Kosongkan</button>`:'';
+}
+function idle(){regs('regH',fresh(),0);regs('regM',fresh(),0);hw();cm();$('stH').textContent=$('stM').textContent='';ui()}
+function run(){
+  const k=op,known=k!=='SWAP'||hwNew,pm=k==='SWAP'?slot.slice():P[k],ph=known?P[k]:[];
+  const rh=fresh(),rm=fresh();let t=0;busy=true;idle();say('','Kedua CPU sedang menjalankan '+NAMES[k]+'.');
+  if(!known)$('stH').textContent='Decoder tidak mengenal SWAP. Tidak ada sinyal yang keluar.';
+  timer=setInterval(()=>{
+    if(t<ph.length){U[ph[t]](rh);regs('regH',rh,t+1);hw(ph[t]);$('stH').textContent=`T${t+1}: ${ph[t]}`}
+    else if(known){hw();$('stH').textContent=`Selesai dalam ${ph.length} siklus`}
+    if(t<pm.length*2){
+      const i=t>>1;
+      if(t%2){U[pm[i]](rm);cm(k,i,'act');$('stM').textContent='Kirim sinyal: '+pm[i]}else{cm(k,i,'read');$('stM').textContent='Baca baris dari Control Memory'}
+      regs('regM',rm,t+1);
+    }else{clearInterval(timer);cm();$('stM').textContent=`Selesai dalam ${pm.length*2} siklus`;busy=false;finish(k,known,rm,pm.length)}
+    t++;
+  },700);
+}
+function finish(k,known,r,len){
+  const ok=k!=='SWAP'||(r.R1===5&&r.R2===7);
+  if(m===0&&k==='ADD'){done=true;say('ok','<b>Hardwired lebih cepat:</b> 3 siklus dibanding 6. Hasilnya sama, R1 = 12. Microprogrammed harus membaca Control Memory sebelum mengirim setiap sinyal.')}
+  else if(m===1&&k==='SWAP'){
+    if(ok){done=true;say('ok','<b>SWAP berhasil di Microprogrammed</b> hanya dengan mengisi tiga baris Control Memory. Hardwired tidak bisa menjalankannya, karena decoder dan gerbangnya tidak dibuat untuk SWAP.')}
+    else say('no',`<b>Belum tertukar:</b> R1 = ${r.R1}, R2 = ${r.R2}. Seharusnya R1 = 5 dan R2 = 7. ${slot[0]!=='R1 → TEMP'?'Isi R1 perlu diamankan dulu sebelum tertimpa.':'Periksa lagi urutannya.'} Tekan Kosongkan, lalu coba lagi.`);
+  }else if(m===2&&k==='SWAP'){
+    if(hwNew){done=true;say('ok','<b>SWAP sekarang berjalan di keduanya:</b> Hardwired 3 siklus, Microprogrammed 6 siklus. Tetapi Hardwired harus dibuat ulang sebagai chip baru.')}
+    else say('no','Hardwired masih belum mengenal SWAP. Tekan <b>Desain ulang rangkaian</b> dulu.');
+  }else if(m===3)say('ok',CONCL);
+  else say('',`${NAMES[k]} selesai: Hardwired ${known?len+' siklus':'tidak bisa'}, Microprogrammed ${len*2} siklus.`);
+  ui();
+}
+const CONCL='<b>Kesimpulan:</b> Hardwired cepat tetapi kaku, cocok untuk instruksi yang sedikit dan sederhana (RISC). Microprogrammed lebih lambat tetapi mudah ditambah, cocok untuk instruksi yang banyak dan kompleks (CISC). Prosesor Intel dan AMD modern menggabungkan keduanya (hybrid).';
+function reset(){clearInterval(timer);m=0;op='ADD';slot=[];hwNew=false;done=false;busy=false;say('','Tekan <b>Jalankan di kedua CPU</b> dan bandingkan jumlah siklusnya.');idle()}
+$('ops').onclick=e=>{const k=e.target.dataset.k;if(k&&!busy){op=k;idle()}};
+$('run').onclick=()=>{if(!busy)run()};
+$('chips').onclick=e=>{const u=e.target.dataset.u;if(u===undefined||busy)return;if(u)slot.push(u);else{slot=[];done=false}idle();
+  say('',slot.length<3?`Terisi ${slot.length} dari 3 baris.`:'Control Memory sudah lengkap. Tekan <b>Jalankan di kedua CPU</b>.')};
+$('redesign').onclick=()=>{hwNew=true;idle();say('no','<b>Empat bagian rangkaian berubah</b> (ditandai merah): decoder, satu gerbang diperluas, dan dua gerbang baru. Pada chip yang sudah jadi, ini berarti mendesain dan memproduksi chip baru. Sekarang jalankan SWAP.')};
+$('mnext').onclick=()=>{
+  if(!done||busy||m>2)return;m++;done=false;
+  if(m===1){op='SWAP';say('','Pilih operasi di atas tabel Control Memory, satu per satu, sesuai urutan yang benar.')}
+  if(m===2)say('','Perhatikan bagian mana saja yang harus berubah.');
+  if(m===3)say('ok',CONCL);
+  idle();
+};
+$('reset').onclick=reset;reset();
+</script>
+</body>
+</html>

@@ -4,17 +4,17 @@
     { "minggu": 3, "demo": 0, "file": "demo_arkom_minggu3.html" },
     { "minggu": 4, "demo": 1, "file": "demo_arkom_minggu4.html" },
     { "minggu": 4, "demo": 2, "file": "demo2_arkom_minggu4.html" },
-    { "minggu": 5, "demo": 0, "file": "" },
+    { "minggu": 5, "demo": 0, "file": "demo_arkom_minggu5.html" },
     { "minggu": 6, "demo": 0, "file": "demo_arkom_minggu6.html" },
     { "minggu": 7, "demo": 0, "file": "demo_arkom_minggu7.html" }
   ],
   "setelah_uts": [
     { "minggu": 9,  "demo": 0, "file": "demo_arkom_minggu9.html" },
-    { "minggu": 10, "demo": 0, "file": "" },
+    { "minggu": 10, "demo": 0, "file": "demo_arkom_minggu10.html" },
     { "minggu": 11, "demo": 0, "file": "demo_arkom_minggu11.html" },
-    { "minggu": 12, "demo": 0, "file": "" },
-    { "minggu": 13, "demo": 0, "file": "" },
-    { "minggu": 14, "demo": 0, "file": "" },
-    { "minggu": 15, "demo": 0, "file": "" }
+    { "minggu": 12, "demo": 0, "file": "demo_arkom_minggu12.html" },
+    { "minggu": 13, "demo": 0, "file": "demo_arkom_minggu13.html" },
+    { "minggu": 14, "demo": 0, "file": "", "ket": "Presentasi" },
+    { "minggu": 15, "demo": 0, "file": "", "ket": "Presentasi" }
   ]
 }
