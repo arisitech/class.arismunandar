@@ -88,7 +88,7 @@
 function buatItem(d) {
   const aktif = d.file !== "";
   const label = d.demo > 0 ? `Pertemuan ${d.minggu} · Demo ${d.demo}` : `Pertemuan ${d.minggu}`;
-  const judul = d.demo > 0 ? `Demo Minggu ${d.minggu} — Bagian ${d.demo}` : `Demo Minggu ${d.minggu}`;
+  const judul = d.ket ? `${d.ket} Kelompok` : d.demo > 0 ? `Demo Minggu ${d.minggu} — Bagian ${d.demo}` : `Demo Minggu ${d.minggu}`;
   if (aktif) {
     return `<a class="item available" href="${d.file}">
       <div class="week-badge"><span class="wnum">${d.minggu}</span><span class="wlabel">Minggu</span></div>
@@ -99,7 +99,7 @@ function buatItem(d) {
     return `<div class="item coming">
       <div class="week-badge"><span class="wnum">${d.minggu}</span><span class="wlabel">Minggu</span></div>
       <div class="item-info"><p class="item-week">${label}</p><p class="item-title">${judul}</p></div>
-      <span class="pill">Segera</span>
+      <span class="pill">${d.ket || "Segera"}</span>
     </div>`;
   }
 }
